@@ -25,6 +25,8 @@ pnpm -F @montage-ui/vibe-eval eval --model <model-id> --runs 5 --task login-form
 pnpm -F @montage-ui/vibe-eval report --run <run-id>
 ```
 
+The `montage` CLI requires a signed-in session, and the agent's project uses yours: run `montage login` once before `control` or `eval`. Lookups made by the harness and the agent are kept out of usage reporting.
+
 `control` runs each task's `reference.tsx` (must pass) and the untouched template (must fail). Run it after changing a probe, a reference or the harness. An eval result means nothing while control is red.
 
 `eval` runs the agent with `claude -p`. It needs the Claude Code CLI and spends real budget: `--max-budget-usd` caps each run (default 3). The model is required and pinned, because pass rates are only comparable between runs of the same model.

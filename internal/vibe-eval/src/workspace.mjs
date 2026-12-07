@@ -18,8 +18,11 @@ export const home =
 
 const PACKED = ['theme', 'engine', 'icon', 'core', 'cli'];
 
+// Harness and agent lookups are synthetic, so they stay out of usage telemetry.
+export const env = { ...process.env, MONTAGE_TELEMETRY: '0' };
+
 const run = (command, args, cwd) =>
-  execFileSync(command, args, { cwd, stdio: 'pipe', encoding: 'utf-8' });
+  execFileSync(command, args, { cwd, stdio: 'pipe', encoding: 'utf-8', env });
 
 const pack = (tarballDirectory) => {
   const manifest = path.join(
@@ -85,6 +88,15 @@ export const prepareBase = () => {
   );
 
   run('pnpm', ['install'], base);
+
+  try {
+    run('pnpm', ['exec', 'montage', 'whoami'], base);
+  } catch {
+    throw new Error(
+      'The montage CLI is not signed in, so the agent could not look anything up. Run `montage login` first.',
+    );
+  }
+
   run('pnpm', ['exec', 'montage', 'init'], base);
 
   return base;

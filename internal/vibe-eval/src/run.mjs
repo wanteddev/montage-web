@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { grade } from './grade.mjs';
 import {
   createTaskProject,
+  env,
   home,
   loadTasks,
   prepareBase,
@@ -159,6 +160,7 @@ const runAgent = (directory, task, transcriptPath) => {
     ],
     {
       cwd: directory,
+      env,
       encoding: 'utf-8',
       timeout: 15 * 60_000,
       maxBuffer: 256 * 1024 * 1024,
