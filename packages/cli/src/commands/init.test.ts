@@ -43,6 +43,25 @@ describe('init', () => {
     expect(content).not.toContain('old');
   });
 
+  it.each([
+    ['a start marker without its end', '<!-- MONTAGE:START 3.0.0 -->\nold\n'],
+    ['an end marker without its start', 'old\n<!-- MONTAGE:END -->\n'],
+    [
+      'two blocks',
+      '<!-- MONTAGE:START 3.0.0 -->\n<!-- MONTAGE:END -->\n\n<!-- MONTAGE:START 3.0.0 -->\n<!-- MONTAGE:END -->\n',
+    ],
+  ])('leaves a file with %s untouched', (_, markers) => {
+    const cwd = createProject();
+    const original = `# Project\n\n${markers}\n## After\n`;
+
+    fs.writeFileSync(path.join(cwd, 'AGENTS.md'), original);
+
+    expect(() => init(loadManifest(cwd), cwd, {})).toThrow(
+      expect.objectContaining({ code: 'ERR_USAGE' }),
+    );
+    expect(read(cwd, 'AGENTS.md')).toBe(original);
+  });
+
   it('also writes CLAUDE.md unless it already imports AGENTS.md', () => {
     const standalone = createProject();
 

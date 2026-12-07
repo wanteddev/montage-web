@@ -53,8 +53,38 @@ export type InitResult = {
   status: 'created' | 'updated' | 'unchanged' | 'stale';
 };
 
-const applyBlock = (current: string | undefined, block: string) => {
+/**
+ * A file may hold one complete block or none. Anything else (a marker without
+ * its pair, a second block, END before START) would make the replacement span
+ * text the project wrote, so the file is left alone.
+ */
+const hasBrokenMarkers = (current: string) => {
+  const starts = [...current.matchAll(new RegExp(START.source, 'g'))];
+  const ends = current.split(END).length - 1;
+
+  if (starts.length === 0 && ends === 0) return false;
+
+  return (
+    starts.length !== 1 ||
+    ends !== 1 ||
+    (starts[0]?.index ?? 0) > current.indexOf(END)
+  );
+};
+
+const applyBlock = (
+  file: string,
+  current: string | undefined,
+  block: string,
+) => {
   if (current === undefined) return `${block}\n`;
+
+  if (hasBrokenMarkers(current)) {
+    throw new CliError(
+      'ERR_USAGE',
+      `${file} has an incomplete or repeated Montage block. Keep exactly one \`<!-- MONTAGE:START … -->\` … \`${END}\` pair, or remove the markers, then run \`montage init\` again.`,
+    );
+  }
+
   if (BLOCK.test(current)) return current.replace(BLOCK, () => block);
 
   return `${current.replace(/\s*$/, '')}\n\n${block}\n`;
@@ -91,7 +121,7 @@ export const init = (
     const current = fs.existsSync(filePath)
       ? fs.readFileSync(filePath, 'utf-8')
       : undefined;
-    const next = applyBlock(current, block);
+    const next = applyBlock(file, current, block);
 
     if (current === next) return { file, status: 'unchanged' };
     if (options.check) return { file, status: 'stale' };

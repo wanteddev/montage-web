@@ -155,6 +155,16 @@ describe('auth', () => {
     });
   });
 
+  it('keeps a signed-in session working when the server is failing', async () => {
+    authServer.state.expiresIn = 0;
+    authServer.state.refreshStatus = 503;
+    await login({ open: followRedirects });
+
+    await expect(requireSession()).resolves.toMatchObject({
+      email: 'dev@wantedlab.com',
+    });
+  });
+
   it('keeps a signed-in session working when the server is unreachable', async () => {
     authServer.state.expiresIn = 0;
     await login({ open: followRedirects });

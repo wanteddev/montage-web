@@ -39,6 +39,15 @@ const request = async <T>(url: string, init?: RequestInit): Promise<T> => {
     );
   }
 
+  // A server that is failing or throttling has not judged the session, so it
+  // counts as unreachable rather than as a refusal.
+  if (response.status >= 500 || response.status === 429) {
+    throw new CliError(
+      'ERR_AUTH_UNREACHABLE',
+      `${new URL(url).origin} is unavailable (${response.status}). Try again shortly.`,
+    );
+  }
+
   if (!response.ok) {
     throw new AuthRejectedError(
       `${new URL(url).pathname} answered ${response.status}: ${(await response.text()).slice(0, 200)}`,
