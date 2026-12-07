@@ -147,22 +147,8 @@ const renderExport = (item: ManifestExport) => {
     .join('\n');
 };
 
-const renderVariants = (guide: ManifestGuide) =>
-  guide.variants
-    .map(
-      (axis) =>
-        `  ${axis.key}: ${axis.options
-          .map((option) => `${option.label} ${JSON.stringify(option.props)}`)
-          .join(' | ')}`,
-    )
-    .join('\n');
-
 const renderGuide = (guide: ManifestGuide, detail: Detail) => {
   const lines = [`Guide: ${guide.title} (${guide.path})`];
-
-  if (guide.variants.length > 0) {
-    lines.push('Variants', renderVariants(guide));
-  }
 
   if (detail === 'brief') {
     const example = guide.sections.find((section) => section.examples[0])

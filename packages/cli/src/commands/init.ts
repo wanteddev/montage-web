@@ -24,11 +24,13 @@ UI in this project is built with Montage, ${components.length} components. Look 
 
 \`\`\`bash
 npx montage component --list              # every component, grouped by category
-npx montage search "<what you need>"      # find a component, hook or utility by need
-npx montage component <Name>              # props, variants, section titles, one example
+npx montage search "<what you need>"      # find a component, hook, utility or token by need
+npx montage component <Name>              # props, section titles, one example
 npx montage component <Name> --section "<title>"  # one guide section with its examples
 npx montage utility --list                # hooks and style utilities (theme control, media queries, …)
 npx montage utility <name>
+npx montage token                         # how to use design tokens, and the semantic color roles
+npx montage token <path>                  # values under a path, e.g. foreground.neutral
 \`\`\`
 
 Add \`--json\` to any command for structured output.
@@ -40,7 +42,7 @@ Rules
 - Use a Montage component before a raw element: \`Button\` not \`<button>\`, \`Typography\` not \`<p>\`/\`<h1>\`, \`FlexBox\`/\`Grid\` for layout, \`TextField\` not \`<input>\`.
 - Look up the parent component (\`Modal\`, \`Card\`, \`Tab\`); its answer lists the sub-components it is composed from.
 - Props first (\`size\`, \`color\`, \`variant\`), \`sx\` only when no prop covers it.
-- Colors come from semantic theme tokens through \`sx\` (\`theme.semantic.*\`). No raw hex values.
+- Colors are semantic tokens: \`theme.semantic.*\` inside an \`sx\` callback, or the CSS variable where there is no theme object. No raw hex values. \`montage token\` lists the roles.
 - Icons come from \`@montage-ui/icon\`.
 - Self-check before you finish: every component and prop you used appears in \`montage component <Name>\` output for this version.
 ${END}`;

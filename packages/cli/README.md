@@ -1,5 +1,7 @@
 # `@montage-ui/cli`
 
+[English](./README.md) | [한국어](./README.ko.md)
+
 Look up Montage components from the terminal. The CLI reads the component manifest that `@montage-ui/core` ships in `dist/manifest`, so every answer describes the version installed in your project, not the latest docs site.
 
 It is built for people and for coding agents: the same command gives both the same reference.
@@ -33,13 +35,16 @@ Re-run it after upgrading `@montage-ui/core`; it replaces only its own block. `m
 ```sh
 montage component --list                 # every component, grouped by category
 montage component --list --category actions
-montage component Button                 # props, variants, one example
+montage component Button                 # props, section titles, one example
 montage component Modal --detail full    # every sub-component, guide section and example
 montage component ModalContent           # a sub-component resolves to its owner
 montage component Switch --section controlled   # one guide section with its examples
 montage utility --list                   # hooks and style utilities
 montage utility useThemeControl          # respondTo resolves to the Media guide
-montage search "bottom sheet"            # find a component, hook or utility by need
+montage token                            # how to use tokens, and the semantic color roles
+montage token foreground.neutral         # values under a path: theme path, CSS variable, light and dark
+montage token atomic.blue radius         # several paths at once
+montage search "bottom sheet"            # find a component, hook, utility or color role by need
 montage init [--file <path>...] [--check]
 ```
 
@@ -72,6 +77,7 @@ Error codes are stable; a code is never renamed or reused.
 | `ERR_UNKNOWN_COMPONENT`  | No component or sub-component has that name                        |
 | `ERR_UNKNOWN_UTILITY`    | No hook or utility has that name                                   |
 | `ERR_UNKNOWN_SECTION`    | `--section` matched no title; `suggestions` lists the titles       |
+| `ERR_UNKNOWN_TOKEN`      | No token or token group matches; `suggestions` lists close groups  |
 | `ERR_AGENT_DOCS_STALE`   | `init --check` found a missing or outdated guide                   |
 | `ERR_LOGIN_REQUIRED`     | Not signed in, or the session was refused; run `montage login`     |
 | `ERR_LOGIN_FAILED`       | The browser sign-in was cancelled, timed out or rejected           |
@@ -83,7 +89,7 @@ Each lookup reports the command, its arguments, whether it succeeded and the CLI
 
 ## The manifest
 
-`@montage-ui/core` publishes `dist/manifest/index.json` and one `dist/manifest/components/<slug>.json` per component and `dist/manifest/utilities/<slug>.json` per hook or utility, also importable as `@montage-ui/core/manifest/*.json`. Props come from the TypeScript source; variants and guides come from the web docs. The types are in [`src/manifest/types.ts`](./src/manifest/types.ts).
+`@montage-ui/core` publishes `dist/manifest/index.json` and one `dist/manifest/components/<slug>.json` per component, `dist/manifest/utilities/<slug>.json` per hook or utility, and `dist/manifest/tokens.json` for every theme value, also importable as `@montage-ui/core/manifest/*.json`. Props come from the TypeScript source; guides come from the web docs. Token values come from `@montage-ui/theme`, and the usage text of each semantic color group from the same data the docs page renders. The types are in [`src/manifest/types.ts`](./src/manifest/types.ts).
 
 ## Programmatic API
 

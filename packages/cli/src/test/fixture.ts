@@ -5,6 +5,7 @@ import path from 'node:path';
 import type {
   ManifestComponent,
   ManifestIndex,
+  ManifestTokenGroup,
   ManifestUtility,
 } from '../manifest/types';
 
@@ -40,12 +41,6 @@ const button: ManifestComponent = {
       title: 'Button',
       category: 'actions',
       path: 'docs/components/actions/button/web',
-      variants: [
-        {
-          key: 'Variants',
-          options: [{ label: 'Solid', props: { variant: 'solid' } }],
-        },
-      ],
       sections: [
         {
           title: 'Loading',
@@ -85,7 +80,6 @@ const modal: ManifestComponent = {
       title: 'Bottom sheet',
       category: 'presentation',
       path: 'docs/components/presentation/bottom-sheet/web',
-      variants: [],
       sections: [],
     },
   ],
@@ -126,6 +120,53 @@ const useThemeControl: ManifestUtility = {
 
 const utilities = [media, useThemeControl];
 
+const tokenGroups: Array<ManifestTokenGroup> = [
+  {
+    path: 'semantic.foreground.neutral',
+    kind: 'color',
+    title: 'Foreground - Neutral',
+    description: '텍스트와 아이콘의 기본 색상입니다.',
+    tokens: [
+      {
+        path: 'semantic.foreground.neutral.primary',
+        cssVariable: '--semantic-foreground-neutral-primary',
+        light: '#171719',
+        dark: '#F7F7F8',
+      },
+    ],
+  },
+  {
+    path: 'semantic.foreground.brand',
+    kind: 'color',
+    title: 'Foreground - Brand',
+    description: '브랜드 색상입니다.',
+    tokens: [
+      {
+        path: 'semantic.foreground.brand.primary',
+        cssVariable: '--semantic-foreground-brand-primary',
+        light: '#0066FF',
+        dark: '#3385FF',
+      },
+    ],
+  },
+  {
+    path: 'atomic.blue',
+    kind: 'color',
+    tokens: [
+      {
+        path: 'atomic.blue.50',
+        cssVariable: '--atomic-blue-50',
+        light: '#0066FF',
+      },
+    ],
+  },
+  {
+    path: 'breakpoint',
+    kind: 'scale',
+    tokens: [{ path: 'breakpoint.sm', light: '768px' }],
+  },
+];
+
 /** A project directory whose installed core ships the given manifest. */
 const bottomNavigation: ManifestComponent = {
   schemaVersion: 1,
@@ -153,6 +194,10 @@ export const createProject = (
       description: component.description,
       exports: component.exports.map((item) => item.name),
     })),
+    tokens: tokenGroups.map(({ tokens, ...group }) => ({
+      ...group,
+      count: tokens.length,
+    })),
     utilities: utilities.map((utility) => ({
       name: utility.name,
       slug: utility.slug,
@@ -174,6 +219,10 @@ export const createProject = (
     JSON.stringify(index),
   );
 
+  fs.writeFileSync(
+    path.join(core, 'dist/manifest/tokens.json'),
+    JSON.stringify({ schemaVersion: 1, groups: tokenGroups }),
+  );
   fs.mkdirSync(path.join(core, 'dist/manifest/utilities'), { recursive: true });
 
   for (const utility of utilities) {

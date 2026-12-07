@@ -2,7 +2,7 @@ import type { Manifest } from './load';
 import type { ManifestIndexEntry, ManifestUtilityEntry } from './types';
 
 export type SearchResult = {
-  kind: 'component' | 'hook' | 'utility';
+  kind: 'component' | 'hook' | 'utility' | 'token';
   /** The command that prints this result in full. */
   command: string;
   name: string;
@@ -237,6 +237,39 @@ export const searchComponents = (
         slug: entry.slug,
         category: entry.kind,
         ...(entry.description && { description: entry.description }),
+        matched,
+        score,
+      });
+    }
+  }
+
+  // Only groups with usage text: a search is for a role, not for a palette step.
+  for (const entry of manifest.index.tokens ?? []) {
+    if (!entry.description) continue;
+
+    const description = entry.description.toLowerCase();
+    const segments = entry.path.toLowerCase().split('.');
+    let score = 0;
+    let matched = '';
+
+    for (const term of terms) {
+      if (segments.includes(term)) {
+        matched ||= 'name';
+        score += 40;
+      } else if (description.includes(term)) {
+        matched ||= 'description';
+        score += 15;
+      }
+    }
+
+    if (score > 0) {
+      results.push({
+        kind: 'token',
+        command: `montage token ${entry.path}`,
+        name: entry.path,
+        slug: entry.path,
+        category: 'token',
+        description: entry.description,
         matched,
         score,
       });

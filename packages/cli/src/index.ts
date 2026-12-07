@@ -10,6 +10,13 @@ export {
 } from './commands/component';
 export { renderAgentDocs } from './commands/init';
 export {
+  TOKEN_USAGE,
+  getTokens,
+  listTokenGroups,
+  renderTokenOverview,
+  renderTokens,
+} from './commands/token';
+export {
   getUtility,
   listUtilities,
   renderUtility,

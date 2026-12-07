@@ -1,23 +1,22 @@
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { getComponentApi } from '../component-api';
 
 import { parseGuide } from './mdx';
+import { buildTokenGroups } from './tokens';
 
 import type {
   ManifestComponent,
   ManifestGuide,
   ManifestIndex,
   ManifestUtility,
-  ManifestVariantAxis,
 } from '../../../../packages/cli/src/manifest/types';
 
 /**
  * Writes the component manifest into `packages/core/dist/manifest` so it
  * ships inside the core tarball. Props come from the TypeScript source,
- * variants and guides from the web docs.
+ * guides from the web docs.
  */
 const SCHEMA_VERSION = 1;
 const CORE_PACKAGE = '@montage-ui/core';
@@ -34,8 +33,6 @@ const utilityFunctionDocsDirectory = path.join(
   'docs/data/utilities/web-utilities',
 );
 const outputDirectory = path.join(coreDirectory, 'dist/manifest');
-
-const require = createRequire(import.meta.url);
 
 const pascalCase = (slug: string) =>
   slug
@@ -88,38 +85,12 @@ for (const folder of folders.values()) {
   }
 }
 
-const readVariants = (configPath: string): Array<ManifestVariantAxis> => {
-  if (!fs.existsSync(configPath)) return [];
-
-  const axes = require(configPath)?.variants?.variants;
-
-  if (!Array.isArray(axes)) return [];
-
-  // Options rendered by a custom function carry no props; such an axis says nothing.
-  const hasProps = (axis: { options?: Array<{ value?: object }> }) =>
-    (axis.options ?? []).some(
-      (option) => Object.keys(option.value ?? {}).length > 0,
-    );
-
-  return axes.filter(hasProps).map((axis) => ({
-    key: axis.key,
-    ...(axis.defaultValue && { defaultValue: axis.defaultValue }),
-    options: (axis.options ?? []).map(
-      (option: { label: string; value?: Record<string, unknown> }) => ({
-        label: option.label,
-        props: option.value ?? {},
-      }),
-    ),
-  }));
-};
-
 type GuideSource = {
   slug: string;
   category: string;
   docsPath: string;
   mdxPath: string;
   designPath?: string;
-  configPath?: string;
 };
 
 const guideSources: Array<GuideSource> = [];
@@ -140,7 +111,6 @@ for (const category of fs.readdirSync(componentDocsDirectory)) {
       docsPath: `docs/components/${category}/${slug}/web`,
       mdxPath,
       designPath: path.join(categoryDirectory, slug, 'design.mdx'),
-      configPath: path.join(categoryDirectory, slug, 'config.js'),
     });
   }
 }
@@ -200,7 +170,6 @@ for (const source of guideSources) {
       category: source.category,
       ...(description && { description }),
       path: source.docsPath,
-      variants: source.configPath ? readVariants(source.configPath) : [],
       sections: guide.sections,
     },
   ]);
@@ -269,6 +238,8 @@ const utilities: Array<ManifestUtility> = fs
   })
   .sort((a, b) => a.name.localeCompare(b.name));
 
+const tokenGroups = buildTokenGroups(path.join(root, 'docs'));
+
 const { version } = JSON.parse(
   fs.readFileSync(path.join(coreDirectory, 'package.json'), 'utf-8'),
 );
@@ -290,6 +261,10 @@ const index: ManifestIndex = {
     kind: utility.kind,
     ...(utility.description && { description: utility.description }),
     names: utility.names,
+  })),
+  tokens: tokenGroups.map(({ tokens, ...group }) => ({
+    ...group,
+    count: tokens.length,
   })),
 };
 
@@ -316,8 +291,13 @@ for (const utility of utilities) {
   );
 }
 
+fs.writeFileSync(
+  path.join(outputDirectory, 'tokens.json'),
+  JSON.stringify({ schemaVersion: SCHEMA_VERSION, groups: tokenGroups }),
+);
+
 console.log(
-  `manifest: ${components.length} components, ${guideSources.length - orphans.length} guides, ${utilities.length} utilities → ${path.relative(root, outputDirectory)}`,
+  `manifest: ${components.length} components, ${guideSources.length - orphans.length} guides, ${utilities.length} utilities, ${tokenGroups.length} token groups → ${path.relative(root, outputDirectory)}`,
 );
 
 if (orphans.length > 0) {

@@ -8,6 +8,7 @@ import { MANIFEST_SCHEMA_VERSION } from './types';
 import type {
   ManifestComponent,
   ManifestIndex,
+  ManifestTokens,
   ManifestUtility,
 } from './types';
 
@@ -17,6 +18,7 @@ export type Manifest = {
   index: ManifestIndex;
   readComponent: (slug: string) => ManifestComponent;
   readUtility: (slug: string) => ManifestUtility;
+  readTokens: () => ManifestTokens;
 };
 
 const readJson = <T>(filePath: string): T =>
@@ -96,5 +98,7 @@ export const loadManifest = (cwd: string): Manifest => {
       readJson<ManifestUtility>(
         path.join(manifestDirectory, 'utilities', `${slug}.json`),
       ),
+    readTokens: () =>
+      readJson<ManifestTokens>(path.join(manifestDirectory, 'tokens.json')),
   };
 };

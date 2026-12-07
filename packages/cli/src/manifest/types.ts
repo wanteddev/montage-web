@@ -19,18 +19,6 @@ export type ManifestExport = {
   props: Array<ManifestProp>;
 };
 
-export type ManifestVariantOption = {
-  label: string;
-  /** Props that produce this option, e.g. `{ variant: 'outlined' }`. */
-  props: Record<string, unknown>;
-};
-
-export type ManifestVariantAxis = {
-  key: string;
-  defaultValue?: string;
-  options: Array<ManifestVariantOption>;
-};
-
 export type ManifestSection = {
   title: string;
   level: number;
@@ -45,7 +33,6 @@ export type ManifestGuide = {
   description?: string;
   /** Docs path relative to the versioned docs base URL. */
   path: string;
-  variants: Array<ManifestVariantAxis>;
   sections: Array<ManifestSection>;
 };
 
@@ -85,6 +72,35 @@ export type ManifestUtilityEntry = {
   names: Array<string>;
 };
 
+export type ManifestToken = {
+  /** Path inside the theme object, e.g. `semantic.foreground.neutral.primary`. */
+  path: string;
+  /** Absent for values core does not publish as a CSS variable, e.g. breakpoints. */
+  cssVariable?: string;
+  light: string;
+  /** Present only when the dark theme resolves to a different value. */
+  dark?: string;
+};
+
+export type ManifestTokenGroup = {
+  /** The path the tokens share, e.g. `semantic.foreground.neutral`. */
+  path: string;
+  kind: 'color' | 'scale';
+  title?: string;
+  /** When to use this group; semantic color groups have one. */
+  description?: string;
+  tokens: Array<ManifestToken>;
+};
+
+export type ManifestTokens = {
+  schemaVersion: number;
+  groups: Array<ManifestTokenGroup>;
+};
+
+export type ManifestTokenGroupEntry = Omit<ManifestTokenGroup, 'tokens'> & {
+  count: number;
+};
+
 export type ManifestIndexEntry = {
   name: string;
   slug: string;
@@ -100,4 +116,6 @@ export type ManifestIndex = {
   components: Array<ManifestIndexEntry>;
   /** Absent in a manifest written before utilities were added. */
   utilities?: Array<ManifestUtilityEntry>;
+  /** Absent in a manifest written before tokens were added. */
+  tokens?: Array<ManifestTokenGroupEntry>;
 };

@@ -19,6 +19,12 @@ import {
 } from './commands/component';
 import { init } from './commands/init';
 import {
+  getTokens,
+  listTokenGroups,
+  renderTokenOverview,
+  renderTokens,
+} from './commands/token';
+import {
   getUtility,
   listUtilities,
   renderUtility,
@@ -37,10 +43,11 @@ const HELP = `montage — look up Montage components from the version installed 
 
 Usage
   montage component --list [--category <name>]   List components by category
-  montage component <Name...> [--detail full]    Props, variants and examples
+  montage component <Name...> [--detail full]    Props, guide and examples
   montage component <Name> --section <title>     One guide section with its examples
   montage utility [--list | <name>]              Hooks and style utilities (useThemeControl, respondTo, …)
-  montage search <query>                         Find a component, hook or utility by need
+  montage token [<path>...]                      Design tokens: how to use them, or the values under a path
+  montage search <query>                         Find a component, hook, utility or token by need
   montage init [--file <path>...] [--check]      Write Montage guidance into AGENTS.md / CLAUDE.md
   montage login | logout | whoami                Sign in with your company account (required for every lookup)
 
@@ -55,7 +62,7 @@ Options
 
 type Answer = { type: string; data: unknown; text: string };
 
-const DATA_COMMANDS = ['component', 'utility', 'search', 'init'];
+const DATA_COMMANDS = ['component', 'utility', 'token', 'search', 'init'];
 const COMMANDS = [...DATA_COMMANDS, 'login', 'logout', 'whoami'];
 
 /** What the signed-in command was, kept so `main` can report it either way it ends. */
@@ -211,6 +218,28 @@ const run = async (argv: Array<string>): Promise<Answer> => {
             ),
           )
           .join('\n\n---\n\n'),
+      };
+    }
+
+    case 'token': {
+      const manifest = loadManifest(cwd);
+
+      if (args.length === 0) {
+        const groups = listTokenGroups(manifest);
+
+        return {
+          type: 'token-overview',
+          data: { groups },
+          text: renderTokenOverview(groups),
+        };
+      }
+
+      const answers = args.map((query) => getTokens(manifest, query));
+
+      return {
+        type: 'token',
+        data: { tokens: answers },
+        text: answers.map(renderTokens).join('\n\n'),
       };
     }
 
