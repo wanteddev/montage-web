@@ -116,13 +116,18 @@ export const init = (
   const block = renderAgentDocs(manifest);
   const targets = options.files?.length ? options.files : defaultTargets(cwd);
 
-  const results = targets.map((file): InitResult => {
+  // Every target is computed before any is written, so a file that cannot be
+  // updated stops the command with all of them untouched.
+  const plans = targets.map((file) => {
     const filePath = path.resolve(cwd, file);
     const current = fs.existsSync(filePath)
       ? fs.readFileSync(filePath, 'utf-8')
       : undefined;
-    const next = applyBlock(file, current, block);
 
+    return { file, filePath, current, next: applyBlock(file, current, block) };
+  });
+
+  const results = plans.map(({ file, filePath, current, next }): InitResult => {
     if (current === next) return { file, status: 'unchanged' };
     if (options.check) return { file, status: 'stale' };
 

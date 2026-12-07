@@ -62,6 +62,20 @@ describe('init', () => {
     expect(read(cwd, 'AGENTS.md')).toBe(original);
   });
 
+  it('writes no file when one of the targets cannot be updated', () => {
+    const cwd = createProject();
+
+    fs.writeFileSync(
+      path.join(cwd, 'CLAUDE.md'),
+      '<!-- MONTAGE:START 3.0.0 -->\nold\n',
+    );
+
+    expect(() => init(loadManifest(cwd), cwd, {})).toThrow(
+      expect.objectContaining({ code: 'ERR_USAGE' }),
+    );
+    expect(fs.existsSync(path.join(cwd, 'AGENTS.md'))).toBe(false);
+  });
+
   it('also writes CLAUDE.md unless it already imports AGENTS.md', () => {
     const standalone = createProject();
 
