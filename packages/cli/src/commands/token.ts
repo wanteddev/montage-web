@@ -1,11 +1,12 @@
 import { CliError } from '../errors';
-import { cliCommand } from '../runner';
+import { bareCommand } from '../runner';
 
 import type { Manifest } from '../manifest/load';
 import type {
   ManifestTokenGroup,
   ManifestTokenGroupEntry,
 } from '../manifest/types';
+import type { CommandFormat } from '../runner';
 
 /**
  * How to apply a token. It is the same for every token, so it is written once
@@ -125,15 +126,16 @@ const summarize = (entries: Array<ManifestTokenGroupEntry>) => {
 /** The usage guide plus where every group is, without the values themselves. */
 export const renderTokenOverview = (
   entries: Array<ManifestTokenGroupEntry>,
+  command: CommandFormat = bareCommand,
 ) => {
   const semantic = entries.filter((entry) => entry.description);
   const others = entries.filter((entry) => !entry.description);
 
   return [
     TOKEN_USAGE,
-    `Semantic colors — values: ${cliCommand('token <path>')}\n${semantic
+    `Semantic colors — values: ${command('token <path>')}\n${semantic
       .map((entry) => `  ${entry.path} — ${entry.description}`)
       .join('\n')}`,
-    `Other tokens — values: ${cliCommand('token <name>')}, e.g. ${cliCommand('token atomic.blue')}\n  ${summarize(others)}`,
+    `Other tokens — values: ${command('token <name>')}, e.g. ${command('token atomic.blue')}\n  ${summarize(others)}`,
   ].join('\n\n');
 };

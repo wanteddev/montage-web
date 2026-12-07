@@ -45,7 +45,7 @@ describe('init', () => {
 
     fs.writeFileSync(
       path.join(cwd, 'AGENTS.md'),
-      '# Project\n\n<!-- MONTAGE:START 3.0.0 -->\nold\n<!-- MONTAGE:END -->\n\n## After\n',
+      '# Project\n\n<!-- MONTAGE:START 3.0.0 -->\nPREVIOUS BLOCK\n<!-- MONTAGE:END -->\n\n## After\n',
     );
 
     expect(init(manifest, cwd, {})[0]?.status).toBe('updated');
@@ -56,7 +56,7 @@ describe('init', () => {
       true,
     );
     expect(content.endsWith('<!-- MONTAGE:END -->\n\n## After\n')).toBe(true);
-    expect(content).not.toContain('old');
+    expect(content).not.toContain('PREVIOUS BLOCK');
   });
 
   it.each([
@@ -108,6 +108,23 @@ describe('init', () => {
     expect(
       init(loadManifest(importing), importing, {}).map((item) => item.file),
     ).toEqual(['AGENTS.md']);
+  });
+
+  it('gives CLAUDE.md a copy when one sits above, since Claude Code then skips AGENTS.md', () => {
+    const root = createProject();
+    const cwd = path.join(root, 'apps/web');
+
+    fs.mkdirSync(path.join(root, '.git'));
+    fs.mkdirSync(cwd, { recursive: true });
+    fs.writeFileSync(path.join(root, 'CLAUDE.md'), '# Root\n');
+
+    expect(init(loadManifest(cwd), cwd, {}).map((item) => item.file)).toEqual([
+      'AGENTS.md',
+      'CLAUDE.md',
+    ]);
+    expect(init(loadManifest(root), root, {}).map((item) => item.file)).toEqual(
+      ['AGENTS.md', 'CLAUDE.md'],
+    );
   });
 
   it('with check, fails on a stale file and writes nothing', () => {

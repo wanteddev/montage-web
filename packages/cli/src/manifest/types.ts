@@ -135,34 +135,58 @@ export type ManifestIcons = Omit<ManifestIconIndex, 'icons'> & {
   icons: Array<ManifestIcon>;
 };
 
-/** `@montage-ui/brand/dist/manifest/assets/<slug>.json`. */
-export type ManifestBrandAsset = {
+/**
+ * A component documented in its own JSDoc, as the brand and dummy packages
+ * ship it in `dist/manifest/<collection>/<slug>.json`.
+ */
+export type ManifestDocumentedComponent = {
   schemaVersion: number;
   name: string;
   slug: string;
   description: string;
-  /** What must hold wherever the asset is used. */
+  /** What must hold wherever it is used. */
   guidelines: Array<string>;
   examples: Array<string>;
   props: Array<ManifestProp>;
 };
 
-export type ManifestBrandEntry = Pick<
-  ManifestBrandAsset,
+export type ManifestDocumentedEntry = Pick<
+  ManifestDocumentedComponent,
   'name' | 'slug' | 'description'
 >;
 
-/** `@montage-ui/brand/dist/manifest/index.json`: every brand asset by name. */
-export type ManifestBrandIndex = {
+type PackageIndex = {
   schemaVersion: number;
   version: string;
   package: string;
-  assets: Array<ManifestBrandEntry>;
+};
+
+export type ManifestBrandAsset = ManifestDocumentedComponent;
+
+/** `@montage-ui/brand/dist/manifest/index.json`: every brand asset by name. */
+export type ManifestBrandIndex = PackageIndex & {
+  assets: Array<ManifestDocumentedEntry>;
 };
 
 /** The brand manifest as the CLI holds it: the index joined with each asset's file. */
-export type ManifestBrand = Omit<ManifestBrandIndex, 'assets'> & {
+export type ManifestBrand = PackageIndex & {
   assets: Array<ManifestBrandAsset>;
+};
+
+/** `@montage-ui/dummy/dist/manifest/index.json`: every placeholder layout component by name. */
+export type ManifestDummyIndex = PackageIndex & {
+  components: Array<ManifestDocumentedEntry>;
+};
+
+/** The dummy manifest as the CLI holds it: the index joined with each component's file. */
+export type ManifestDummy = PackageIndex & {
+  components: Array<ManifestDocumentedComponent>;
+};
+
+/** A guide read whole, shipped as `dist/manifest/docs/<name>.md`. */
+export type ManifestDocEntry = {
+  name: string;
+  description: string;
 };
 
 export type ManifestIndexEntry = {
@@ -182,4 +206,6 @@ export type ManifestIndex = {
   utilities?: Array<ManifestUtilityEntry>;
   /** Absent in a manifest written before tokens were added. */
   tokens?: Array<ManifestTokenGroupEntry>;
+  /** Absent in a manifest written before docs were added. */
+  docs?: Array<ManifestDocEntry>;
 };

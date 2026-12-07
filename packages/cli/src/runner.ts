@@ -148,16 +148,17 @@ export const resolveInvocation = (cwd: string) => {
   return `${manager === 'bun' ? 'bunx' : 'npx'} ${pinned}`;
 };
 
+/** Turns the arguments of a command into the line the reader should type. */
+export type CommandFormat = (rest: string) => string;
+
+/** A command as typed from inside a project, e.g. `pnpm exec montage login`. */
+export const commandFormat =
+  (invocation: string): CommandFormat =>
+  (rest) =>
+    `${invocation} ${rest}`;
+
 /**
- * The invocation printed commands start with. The bare bin until the CLI
- * entry sets it for the project it runs in; the MCP server never does, since
- * its reader does not run commands in a project.
+ * The bare bin. What a function prints when its caller names no format: the
+ * caller is then not running commands in a project, so no runner applies.
  */
-let invocation = CLI_BIN;
-
-export const setInvocation = (value: string) => {
-  invocation = value;
-};
-
-/** A command as the reader should type it, e.g. `pnpm exec montage login`. */
-export const cliCommand = (rest: string) => `${invocation} ${rest}`;
+export const bareCommand = commandFormat(CLI_BIN);

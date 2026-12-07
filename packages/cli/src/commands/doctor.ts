@@ -5,11 +5,13 @@ import { version as cliVersion } from '../../package.json';
 import { readCredentials } from '../auth/credentials';
 import {
   ancestors,
+  bareCommand,
   binResolves,
-  cliCommand,
   detectPackageManager,
   findLockfileConflict,
 } from '../runner';
+
+import type { CommandFormat } from '../runner';
 
 export type Check = {
   id: string;
@@ -92,7 +94,10 @@ const findAgentBlock = (cwd: string) => {
  * version. It needs no session and reads no manifest, so it still runs when
  * everything else refuses to.
  */
-export const runDoctor = (cwd: string): Array<Check> => {
+export const runDoctor = (
+  cwd: string,
+  command: CommandFormat = bareCommand,
+): Array<Check> => {
   const checks: Array<Check> = [];
   const core = findInstalled(cwd, CORE);
 
@@ -113,16 +118,36 @@ export const runDoctor = (cwd: string): Array<Check> => {
     message: `${CORE}@${core.version}`,
   });
 
-  checks.push(
-    fs.existsSync(path.join(core.directory, 'dist/manifest/index.json'))
-      ? { id: 'manifest', status: 'ok', message: 'core ships a manifest' }
-      : {
-          id: 'manifest',
-          status: 'fail',
-          message: `${CORE}@${core.version} ships no manifest, so nothing can be looked up.`,
-          fix: `Upgrade ${CORE} to 4.5.0 or later.`,
-        },
+  const manifestVersion = readVersion(
+    path.join(core.directory, 'dist/manifest/index.json'),
   );
+
+  if (!manifestVersion) {
+    checks.push({
+      id: 'manifest',
+      status: 'fail',
+      message: `${CORE}@${core.version} ships no manifest, so nothing can be looked up.`,
+      fix: `Upgrade ${CORE} to 4.5.0 or later.`,
+    });
+  } else if (manifestVersion !== core.version) {
+    // Only a build that skipped the manifest step leaves the two apart.
+    checks.push({
+      id: 'manifest',
+      status: 'warn',
+      message: `The manifest was written for ${manifestVersion}, the package is ${core.version}.`,
+      fix: `Reinstall ${CORE}, or rebuild it when it is linked from a workspace.`,
+    });
+  } else {
+    checks.push({
+      id: 'manifest',
+      status: 'ok',
+      message: 'core ships a manifest',
+    });
+  }
+
+  // `init` stamps its block with the version the manifest names, so that is
+  // what a block is compared against.
+  const documentedVersion = manifestVersion ?? core.version;
 
   const apart = RUNTIME.flatMap((name) => {
     const installed = findInstalled(cwd, `${SCOPE}/${name}`);
@@ -191,14 +216,14 @@ export const runDoctor = (cwd: string): Array<Check> => {
       id: 'agent-docs',
       status: 'warn',
       message: 'No Montage block in AGENTS.md or CLAUDE.md.',
-      fix: `Run \`${cliCommand('init')}\`.`,
+      fix: `Run \`${command('init')}\`.`,
     });
-  } else if (block.version !== core.version) {
+  } else if (block.version !== documentedVersion) {
     checks.push({
       id: 'agent-docs',
       status: 'warn',
-      message: `${block.file} was written for ${block.version}, core is ${core.version}.`,
-      fix: `Run \`${cliCommand('init')}\`.`,
+      message: `${block.file} was written for ${block.version}, core is ${documentedVersion}.`,
+      fix: `Run \`${command('init')}\`.`,
     });
   } else {
     checks.push({ id: 'agent-docs', status: 'ok', message: block.file });
@@ -217,7 +242,7 @@ export const runDoctor = (cwd: string): Array<Check> => {
           id: 'login',
           status: 'warn',
           message: 'Not signed in. Every lookup needs a session.',
-          fix: `Run \`${cliCommand('login')}\`.`,
+          fix: `Run \`${command('login')}\`.`,
         },
   );
 

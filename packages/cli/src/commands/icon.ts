@@ -1,8 +1,8 @@
-import { CliError } from '../errors';
-import { cliCommand } from '../runner';
+import { bareCommand } from '../runner';
 
 import type { SearchResult } from '../manifest/search';
 import type { ManifestIcon, ManifestIcons } from '../manifest/types';
+import type { CommandFormat } from '../runner';
 
 export type IconMatch = ManifestIcon & {
   /** The line that imports the icon. */
@@ -108,9 +108,10 @@ export const listIcons = (manifest: ManifestIcons) =>
 export const renderIconMatches = (
   query: string,
   { matches, total }: { matches: Array<IconMatch>; total: number },
+  command: CommandFormat = bareCommand,
 ) => {
   if (matches.length === 0) {
-    return `No icon matches "${query}". Try another word, or list every name with: ${cliCommand('icon --list')}`;
+    return `No icon matches "${query}". Try another word, or list every name with: ${command('icon --list')}`;
   }
 
   const lines = matches.map((match) =>
@@ -132,19 +133,11 @@ export const renderIconMatches = (
   return lines.join('\n');
 };
 
-export const renderIconList = (manifest: ManifestIcons) =>
-  `${manifest.package} ${manifest.version}, ${manifest.icons.length} icons\n\n${listIcons(manifest).join('\n')}\n\nFind one by meaning: ${cliCommand('icon <words>')}`;
-
-export const requireIconQuery = (args: Array<string>) => {
-  if (args.length === 0) {
-    throw new CliError(
-      'ERR_USAGE',
-      `icon needs words to search for, or --list: ${cliCommand('icon <words>')}`,
-    );
-  }
-
-  return args.join(' ');
-};
+export const renderIconList = (
+  manifest: ManifestIcons,
+  command: CommandFormat = bareCommand,
+) =>
+  `${manifest.package} ${manifest.version}, ${manifest.icons.length} icons\n\n${listIcons(manifest).join('\n')}\n\nFind one by meaning: ${command('icon <words>')}`;
 
 /** How many icons a general search shows: it is for finding the kind of thing, not for browsing icons. */
 const SEARCH_ICON_LIMIT = 3;

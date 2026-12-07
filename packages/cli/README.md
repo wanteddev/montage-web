@@ -45,7 +45,7 @@ pnpm exec montage init
 ```
 
 - Run it again after upgrading `@montage-ui/core`. Only the Montage block is replaced.
-- `montage init --check` exits with code 1 when the guide is missing or outdated. Use it in CI.
+- `montage init --check` exits with code 1 when the guide is missing or outdated. It needs no login, so it runs in CI.
 
 ## Commands
 
@@ -66,7 +66,9 @@ montage icon bookmark solid              # all words must match (solid / outline
 montage icon --list                      # every icon name
 montage brand                            # the Wanted logo, with props and usage rules (symbol only: montage icon symbol)
 montage search "bottom sheet"            # find a component, hook, utility, color role or icon by need
+montage dummy                            # placeholder NavBar, Footer and BottomTabBar for demos and previews
 montage docs                             # guides by topic
+montage docs layout                      # page skeleton, layout components, spacing, responsive
 montage docs getting-started             # install and setup steps for a new project
 montage init [--file <path>...] [--check]
 montage doctor                           # check the install (see below)
@@ -87,6 +89,7 @@ montage doctor                           # check the install (see below)
 | ----------------- | ------ | ------------------------------------------------------------- |
 | `core`            | fail   | `@montage-ui/core` is not installed                           |
 | `manifest`        | fail   | The installed core ships no manifest (earlier than 4.5.0)     |
+| `manifest`        | warn   | The manifest was written for another version than the package |
 | `versions`        | fail   | A `@montage-ui/*` package is at another version than core     |
 | `cli`             | warn   | The CLI is not a project dependency, or not at core's version |
 | `package-manager` | warn   | Lockfiles of more than one package manager                    |
@@ -120,6 +123,8 @@ Error codes are never renamed or reused.
 | `ERR_UNKNOWN_DOC`             | No doc has that topic. `suggestions` lists the topics              |
 | `ERR_UNKNOWN_TOKEN`           | No token or token group matches. `suggestions` lists close groups  |
 | `ERR_ICON_PACKAGE_NOT_FOUND`  | `montage icon` ran where `@montage-ui/icon` is not installed       |
+| `ERR_DUMMY_PACKAGE_NOT_FOUND` | `montage dummy` ran where `@montage-ui/dummy` is not installed     |
+| `ERR_INTERNAL`                | A file the CLI read is broken, or the CLI itself failed            |
 | `ERR_BRAND_PACKAGE_NOT_FOUND` | `montage brand` ran where `@montage-ui/brand` is not installed     |
 | `ERR_AGENT_DOCS_STALE`        | `init --check` found a missing or outdated guide                   |
 | `ERR_LOGIN_REQUIRED`          | Not signed in, or the session was refused. Run `montage login`     |
@@ -149,8 +154,11 @@ Each package ships its manifest under `dist/manifest`. `index.json` lists what t
 | `@montage-ui/core`  | `tokens.json`            | Every theme value                                     |
 | `@montage-ui/icon`  | `index.json`             | List of icons                                         |
 | `@montage-ui/icon`  | `icons.json`             | Usage, keywords and drawing style of every icon       |
+| `@montage-ui/core`  | `docs/<topic>.md`        | Guide read whole, by topic                            |
 | `@montage-ui/brand` | `index.json`             | List of brand assets                                  |
 | `@montage-ui/brand` | `assets/<slug>.json`     | Props, guidelines and examples of one brand asset     |
+| `@montage-ui/dummy` | `index.json`             | List of placeholder layout components                 |
+| `@montage-ui/dummy` | `components/<slug>.json` | Props, guidelines and examples of one component       |
 
 Sources:
 
@@ -159,7 +167,8 @@ Sources:
 - Token values: `@montage-ui/theme`
 - Usage text of semantic color groups: the data the docs page renders
 - Icon descriptions: synced from Figma
-- Brand descriptions and guidelines: JSDoc in the `@montage-ui/brand` source
+- Brand and dummy descriptions and guidelines: JSDoc in the `@montage-ui/brand` and `@montage-ui/dummy` source
+- Docs topics: `docs/data/agent-guides`
 
 The types are in [`src/manifest/types.ts`](./src/manifest/types.ts).
 

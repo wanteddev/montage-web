@@ -1,39 +1,54 @@
 import type { SearchResult } from '../manifest/search';
-import type { ManifestBrand, ManifestBrandAsset } from '../manifest/types';
+import type {
+  ManifestBrand,
+  ManifestDocumentedComponent,
+  ManifestDummy,
+} from '../manifest/types';
 
-const renderAsset = (asset: ManifestBrandAsset) =>
+const renderDocumented = (item: ManifestDocumentedComponent) =>
   [
-    asset.name,
-    asset.description,
-    asset.props.length > 0 &&
-      `Props\n${asset.props
+    item.name,
+    item.description,
+    item.props.length > 0 &&
+      `Props\n${item.props
         .map(
           (prop) =>
             `  ${prop.name}${prop.required ? ' (required)' : ''}: ${prop.type}${prop.defaultValue ? ` = ${prop.defaultValue}` : ''}${prop.description ? ` — ${prop.description}` : ''}`,
         )
         .join('\n')}`,
-    `Guidelines\n${asset.guidelines.map((line) => `  - ${line}`).join('\n')}`,
-    ...asset.examples.map((example) => `\`\`\`tsx\n${example}\n\`\`\``),
+    `Guidelines\n${item.guidelines.map((line) => `  - ${line}`).join('\n')}`,
+    ...item.examples.map((example) => `\`\`\`tsx\n${example}\n\`\`\``),
   ]
     .filter(Boolean)
     .join('\n\n');
 
-/** Every brand asset in full: there are few, and each comes with rules that must be read. */
-export const renderBrand = (manifest: ManifestBrand) =>
-  `${manifest.package} ${manifest.version}\n\n${manifest.assets
-    .map(renderAsset)
+const renderPackage = (
+  manifest: { package: string; version: string },
+  items: Array<ManifestDocumentedComponent>,
+) =>
+  `${manifest.package} ${manifest.version}\n\n${items
+    .map(renderDocumented)
     .join('\n\n---\n\n')}`;
 
-/** Brand assets as results of the general `search`: a name match, or a word of the description. */
-export const brandSearchResults = (
-  manifest: ManifestBrand,
+/** Every brand asset in full: there are few, and each comes with rules that must be read. */
+export const renderBrand = (manifest: ManifestBrand) =>
+  renderPackage(manifest, manifest.assets);
+
+/** Every placeholder layout component in full, for the same reason. */
+export const renderDummy = (manifest: ManifestDummy) =>
+  renderPackage(manifest, manifest.components);
+
+/** A name match, or a word of the description, as results of the general `search`. */
+const searchDocumented = (
+  items: Array<ManifestDocumentedComponent>,
   query: string,
+  kind: 'brand' | 'dummy',
 ): Array<SearchResult> => {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
 
-  return manifest.assets.flatMap((asset) => {
-    const name = asset.name.toLowerCase();
-    const description = asset.description.toLowerCase();
+  return items.flatMap((item) => {
+    const name = item.name.toLowerCase();
+    const words = item.description.toLowerCase().split(/\W+/);
     let score = 0;
     let matched = '';
 
@@ -41,7 +56,7 @@ export const brandSearchResults = (
       if (name.includes(term)) {
         matched ||= 'name';
         score += 90;
-      } else if (description.split(/\W+/).includes(term)) {
+      } else if (words.includes(term)) {
         matched ||= 'description';
         score += 30;
       }
@@ -50,12 +65,12 @@ export const brandSearchResults = (
     return score > 0
       ? [
           {
-            kind: 'brand' as const,
-            command: 'montage brand',
-            name: asset.name,
-            slug: asset.name,
-            category: 'brand',
-            description: asset.description,
+            kind,
+            command: `montage ${kind}`,
+            name: item.name,
+            slug: item.slug,
+            category: kind,
+            description: item.description,
             matched,
             score,
           },
@@ -63,3 +78,9 @@ export const brandSearchResults = (
       : [];
   });
 };
+
+export const brandSearchResults = (manifest: ManifestBrand, query: string) =>
+  searchDocumented(manifest.assets, query, 'brand');
+
+export const dummySearchResults = (manifest: ManifestDummy, query: string) =>
+  searchDocumented(manifest.components, query, 'dummy');

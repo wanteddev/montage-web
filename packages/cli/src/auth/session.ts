@@ -1,18 +1,19 @@
 import { CliError } from '../errors';
-import { cliCommand } from '../runner';
+import { bareCommand } from '../runner';
 
 import { readCredentials, writeCredentials } from './credentials';
 import { AuthRejectedError, refreshCredentials } from './oauth';
 
+import type { CommandFormat } from '../runner';
 import type { Credentials } from './credentials';
 
 /** Refresh a little early so a token does not expire between check and use. */
 const EXPIRY_MARGIN_MS = 60_000;
 
-const loginRequired = (reason: string) =>
+const loginRequired = (reason: string, command: CommandFormat) =>
   new CliError(
     'ERR_LOGIN_REQUIRED',
-    `${reason} Run \`${cliCommand('login')}\` and sign in with your company account.`,
+    `${reason} Run \`${command('login')}\` and sign in with your company account.`,
   );
 
 /**
@@ -23,10 +24,12 @@ const loginRequired = (reason: string) =>
  * working: the lookups read local files, so being offline should not stop
  * someone who already proved who they are.
  */
-export const requireSession = async (): Promise<Credentials> => {
+export const requireSession = async (
+  command: CommandFormat = bareCommand,
+): Promise<Credentials> => {
   const credentials = readCredentials();
 
-  if (!credentials) throw loginRequired('Not signed in.');
+  if (!credentials) throw loginRequired('Not signed in.', command);
 
   if (credentials.expiresAt - EXPIRY_MARGIN_MS > Date.now()) return credentials;
 
@@ -38,7 +41,7 @@ export const requireSession = async (): Promise<Credentials> => {
     return refreshed;
   } catch (error) {
     if (error instanceof AuthRejectedError) {
-      throw loginRequired('Your session has expired.');
+      throw loginRequired('Your session has expired.', command);
     }
 
     if (error instanceof CliError && error.code === 'ERR_AUTH_UNREACHABLE') {

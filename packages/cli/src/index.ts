@@ -8,7 +8,12 @@ export {
   renderComponent,
   renderComponentList,
 } from './commands/component';
-export { brandSearchResults, renderBrand } from './commands/brand';
+export {
+  brandSearchResults,
+  dummySearchResults,
+  renderBrand,
+  renderDummy,
+} from './commands/brand';
 export {
   iconSearchResults,
   listIcons,
@@ -33,6 +38,7 @@ export {
 export { CliError } from './errors';
 export {
   loadBrandManifest,
+  loadDummyManifest,
   loadIconManifest,
   loadManifest,
 } from './manifest/load';
@@ -42,6 +48,7 @@ export { MANIFEST_SCHEMA_VERSION } from './manifest/types';
 export type { ComponentAnswer, Detail } from './commands/component';
 export type { IconMatch } from './commands/icon';
 export type { ErrorCode } from './errors';
-export type { DocTopic, Manifest } from './manifest/load';
+export type { Manifest } from './manifest/load';
 export type { SearchResult } from './manifest/search';
+export type { CommandFormat } from './runner';
 export type * from './manifest/types';

@@ -45,7 +45,7 @@ pnpm exec montage init
 ```
 
 - `@montage-ui/core`를 업그레이드한 뒤 다시 실행합니다. Montage 블록만 교체됩니다.
-- `montage init --check`는 안내가 없거나 오래되었으면 종료 코드 1로 끝납니다. CI에서 사용합니다.
+- `montage init --check`는 안내가 없거나 오래되었으면 종료 코드 1로 끝납니다. 로그인 없이 실행되므로 CI에서 사용할 수 있습니다.
 
 ## 명령
 
@@ -66,7 +66,9 @@ montage icon bookmark solid              # 모든 단어가 일치해야 함 (so
 montage icon --list                      # 전체 아이콘 이름
 montage brand                            # 원티드 로고, props와 사용 규칙 (심볼만 필요하면 montage icon symbol)
 montage search "bottom sheet"            # 용도로 컴포넌트·훅·유틸리티·색상 역할·아이콘 검색
+montage dummy                            # 데모·프리뷰용 NavBar, Footer, BottomTabBar
 montage docs                             # 주제별 가이드 목록
+montage docs layout                      # 페이지 골격, 레이아웃 컴포넌트, 간격, 반응형
 montage docs getting-started             # 새 프로젝트의 설치와 설정 방법
 montage init [--file <path>...] [--check]
 montage doctor                           # 설치 상태 점검 (아래 참고)
@@ -87,6 +89,7 @@ montage doctor                           # 설치 상태 점검 (아래 참고)
 | ----------------- | ---- | ------------------------------------------------------ |
 | `core`            | fail | `@montage-ui/core`가 설치되지 않음                     |
 | `manifest`        | fail | 설치된 core에 매니페스트가 없음 (4.5.0 미만)           |
+| `manifest`        | warn | 매니페스트가 패키지와 다른 버전 기준으로 작성됨        |
 | `versions`        | fail | `@montage-ui/*` 패키지 중 core와 버전이 다른 것이 있음 |
 | `cli`             | warn | CLI가 프로젝트 의존성이 아니거나 core와 버전이 다름    |
 | `package-manager` | warn | 여러 패키지 매니저의 lockfile이 함께 있음              |
@@ -120,6 +123,8 @@ fail이 하나라도 있으면 종료 코드 1로 끝납니다. warn은 종료 �
 | `ERR_UNKNOWN_DOC`             | 그 주제의 문서가 없음. `suggestions`에 주제 목록이 담김             |
 | `ERR_UNKNOWN_TOKEN`           | 맞는 토큰이나 그룹이 없음. `suggestions`에 가까운 그룹이 담김       |
 | `ERR_ICON_PACKAGE_NOT_FOUND`  | `@montage-ui/icon`이 설치되지 않은 곳에서 `montage icon`을 실행함   |
+| `ERR_DUMMY_PACKAGE_NOT_FOUND` | `@montage-ui/dummy`가 설치되지 않은 곳에서 `montage dummy`를 실행함 |
+| `ERR_INTERNAL`                | CLI가 읽은 파일이 손상되었거나 CLI 자체가 실패함                    |
 | `ERR_BRAND_PACKAGE_NOT_FOUND` | `@montage-ui/brand`가 설치되지 않은 곳에서 `montage brand`를 실행함 |
 | `ERR_AGENT_DOCS_STALE`        | `init --check`에서 안내가 없거나 오래됨                             |
 | `ERR_LOGIN_REQUIRED`          | 로그인하지 않았거나 세션이 거부됨. `montage login` 실행             |
@@ -149,8 +154,11 @@ fail이 하나라도 있으면 종료 코드 1로 끝납니다. warn은 종료 �
 | `@montage-ui/core`  | `tokens.json`            | 모든 테마 값                               |
 | `@montage-ui/icon`  | `index.json`             | 아이콘 목록                                |
 | `@montage-ui/icon`  | `icons.json`             | 아이콘별 용도, 키워드, 스타일              |
+| `@montage-ui/core`  | `docs/<topic>.md`        | 주제별 가이드 본문                         |
 | `@montage-ui/brand` | `index.json`             | 브랜드 에셋 목록                           |
 | `@montage-ui/brand` | `assets/<slug>.json`     | 브랜드 에셋 하나의 props, 가이드라인, 예제 |
+| `@montage-ui/dummy` | `index.json`             | 더미 레이아웃 컴포넌트 목록                |
+| `@montage-ui/dummy` | `components/<slug>.json` | 컴포넌트 하나의 props, 가이드라인, 예제    |
 
 출처:
 
@@ -159,7 +167,8 @@ fail이 하나라도 있으면 종료 코드 1로 끝납니다. warn은 종료 �
 - 토큰 값: `@montage-ui/theme`
 - 시맨틱 색상 그룹의 용도 설명: 문서 페이지가 렌더링하는 데이터
 - 아이콘 설명: Figma에서 동기화
-- 브랜드 설명과 가이드라인: `@montage-ui/brand` 소스의 JSDoc
+- 브랜드·더미 설명과 가이드라인: `@montage-ui/brand`, `@montage-ui/dummy` 소스의 JSDoc
+- docs 주제: `docs/data/agent-guides`
 
 타입은 [`src/manifest/types.ts`](./src/manifest/types.ts)에 있습니다.
 

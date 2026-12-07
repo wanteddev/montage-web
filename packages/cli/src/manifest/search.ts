@@ -2,7 +2,7 @@ import type { Manifest } from './load';
 import type { ManifestIndexEntry, ManifestUtilityEntry } from './types';
 
 export type SearchResult = {
-  kind: 'component' | 'hook' | 'utility' | 'token' | 'icon' | 'brand';
+  kind: 'component' | 'hook' | 'utility' | 'token' | 'icon' | 'brand' | 'dummy';
   /** The command that prints this result in full. */
   command: string;
   name: string;

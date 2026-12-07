@@ -8,9 +8,12 @@ import { MANIFEST_SCHEMA_VERSION } from './types';
 import type { ErrorCode } from '../errors';
 import type {
   ManifestBrand,
-  ManifestBrandAsset,
   ManifestBrandIndex,
   ManifestComponent,
+  ManifestDocEntry,
+  ManifestDocumentedComponent,
+  ManifestDummy,
+  ManifestDummyIndex,
   ManifestIconDetails,
   ManifestIconIndex,
   ManifestIcons,
@@ -22,22 +25,22 @@ import type {
 const CORE_PACKAGE = '@montage-ui/core';
 const ICON_PACKAGE = '@montage-ui/icon';
 const BRAND_PACKAGE = '@montage-ui/brand';
+const DUMMY_PACKAGE = '@montage-ui/dummy';
 
-/** Where each doc topic is read from, relative to the installed core. */
-const DOC_FILES = {
-  // The README core is published with holds the install and setup steps.
-  'getting-started': 'README.md',
-} as const;
-
-export type DocTopic = keyof typeof DOC_FILES;
+/** The one doc every core has: the README it is published with. */
+const GETTING_STARTED: ManifestDocEntry = {
+  name: 'getting-started',
+  description: 'Install and setup steps for a new project',
+};
 
 export type Manifest = {
   index: ManifestIndex;
   readComponent: (slug: string) => ManifestComponent;
   readUtility: (slug: string) => ManifestUtility;
   readTokens: () => ManifestTokens;
-  /** A guide read whole, by topic; absent when the installed core does not ship it. */
-  readDoc: (topic: DocTopic) => string | undefined;
+  /** The guides that are read whole, by topic. */
+  docs: Array<ManifestDocEntry>;
+  readDoc: (name: string) => string | undefined;
 };
 
 const readJson = <T>(filePath: string): T =>
@@ -119,15 +122,18 @@ export const loadManifest = (cwd: string): Manifest => {
       ),
     readTokens: () =>
       readJson<ManifestTokens>(path.join(manifestDirectory, 'tokens.json')),
-    readDoc: (topic) => {
-      const docPath = path.join(
-        path.dirname(corePackagePath),
-        DOC_FILES[topic],
-      );
+    // A core from before docs were added still has its README.
+    docs: index.docs ?? [GETTING_STARTED],
+    readDoc: (name) => {
+      const candidates = [
+        path.join(manifestDirectory, 'docs', `${name}.md`),
+        ...(name === GETTING_STARTED.name
+          ? [path.join(path.dirname(corePackagePath), 'README.md')]
+          : []),
+      ];
+      const docPath = candidates.find((candidate) => fs.existsSync(candidate));
 
-      return fs.existsSync(docPath)
-        ? fs.readFileSync(docPath, 'utf-8')
-        : undefined;
+      return docPath ? fs.readFileSync(docPath, 'utf-8') : undefined;
     },
   };
 };
@@ -201,8 +207,25 @@ export const loadBrandManifest = (cwd: string): ManifestBrand => {
   return {
     ...index,
     assets: index.assets.map(({ slug }) =>
-      readJson<ManifestBrandAsset>(
+      readJson<ManifestDocumentedComponent>(
         path.join(directory, 'assets', `${slug}.json`),
+      ),
+    ),
+  };
+};
+
+export const loadDummyManifest = (cwd: string): ManifestDummy => {
+  const { index, directory } = openPackageManifest<ManifestDummyIndex>(
+    cwd,
+    DUMMY_PACKAGE,
+    'ERR_DUMMY_PACKAGE_NOT_FOUND',
+  );
+
+  return {
+    ...index,
+    components: index.components.map(({ slug }) =>
+      readJson<ManifestDocumentedComponent>(
+        path.join(directory, 'components', `${slug}.json`),
       ),
     ),
   };
