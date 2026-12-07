@@ -11,12 +11,21 @@ import {
 import { login } from './auth/login';
 import { requireSession } from './auth/session';
 import { trackCommand } from './auth/track';
+import { brandSearchResults, renderBrand } from './commands/brand';
 import {
   getComponents,
   listComponents,
   renderComponent,
   renderComponentList,
 } from './commands/component';
+import { renderDoctor, runDoctor } from './commands/doctor';
+import {
+  iconSearchResults,
+  renderIconList,
+  renderIconMatches,
+  requireIconQuery,
+  searchIcons,
+} from './commands/icon';
 import { init } from './commands/init';
 import {
   getTokens,
@@ -31,8 +40,18 @@ import {
   renderUtilityList,
 } from './commands/utility';
 import { CliError } from './errors';
-import { loadManifest } from './manifest/load';
+import {
+  loadBrandManifest,
+  loadIconManifest,
+  loadManifest,
+} from './manifest/load';
 import { searchComponents } from './manifest/search';
+import {
+  CLI_BIN,
+  cliCommand,
+  resolveInvocation,
+  setInvocation,
+} from './runner';
 
 import type { Credentials } from './auth/credentials';
 import type { Detail } from './commands/component';
@@ -47,8 +66,12 @@ Usage
   montage component <Name> --section <title>     One guide section with its examples
   montage utility [--list | <name>]              Hooks and style utilities (useThemeControl, respondTo, …)
   montage token [<path>...]                      Design tokens: how to use them, or the values under a path
-  montage search <query>                         Find a component, hook, utility or token by need
+  montage icon <words> | --list                  Find an icon by meaning, with its import line
+  montage brand                                  The Wanted logo and symbol, and how to use them
+  montage search <query>                         Find a component, hook, utility, token or icon by need
+  montage getting-started                        Install and setup steps for a new project
   montage init [--file <path>...] [--check]      Write Montage guidance into AGENTS.md / CLAUDE.md
+  montage doctor                                 Check the install: versions, manifest, agent docs, login
   montage login | logout | whoami                Sign in with your company account (required for every lookup)
 
 Options
@@ -60,10 +83,36 @@ Options
   -v, --version
   -h, --help`;
 
-type Answer = { type: string; data: unknown; text: string };
+type Answer = {
+  type: string;
+  data: unknown;
+  text: string;
+  /** Reported with a search, so searches that find nothing can be counted. */
+  resultCount?: number;
+  /** Set when the command ran but what it found should fail a script. */
+  failed?: boolean;
+};
 
-const DATA_COMMANDS = ['component', 'utility', 'token', 'search', 'init'];
-const COMMANDS = [...DATA_COMMANDS, 'login', 'logout', 'whoami'];
+const DATA_COMMANDS = [
+  'getting-started',
+  'component',
+  'utility',
+  'token',
+  'icon',
+  'brand',
+  'search',
+  'init',
+];
+
+/** Icons and brand assets join a search only where their packages are installed. */
+const optional = <T>(load: () => T): T | undefined => {
+  try {
+    return load();
+  } catch {
+    return undefined;
+  }
+};
+const COMMANDS = [...DATA_COMMANDS, 'doctor', 'login', 'logout', 'whoami'];
 
 /** What the signed-in command was, kept so `main` can report it either way it ends. */
 let tracked:
@@ -108,6 +157,8 @@ const run = async (argv: Array<string>): Promise<Answer> => {
 
   const cwd = path.resolve(values.cwd ?? process.cwd());
 
+  setInvocation(resolveInvocation(cwd));
+
   if (!COMMANDS.includes(command)) {
     throw new CliError(
       'ERR_UNKNOWN_COMMAND',
@@ -143,7 +194,7 @@ const run = async (argv: Array<string>): Promise<Answer> => {
     if (!credentials) {
       throw new CliError(
         'ERR_LOGIN_REQUIRED',
-        'Not signed in. Run `montage login`.',
+        `Not signed in. Run \`${cliCommand('login')}\`.`,
       );
     }
 
@@ -151,6 +202,17 @@ const run = async (argv: Array<string>): Promise<Answer> => {
       type: 'whoami',
       data: { email: credentials.email, authUrl: getAuthUrl() },
       text: `${credentials.email ?? 'unknown'} (${getAuthUrl()})`,
+    };
+  }
+
+  if (command === 'doctor') {
+    const checks = runDoctor(cwd);
+
+    return {
+      type: 'doctor',
+      data: { checks },
+      text: renderDoctor(checks),
+      failed: checks.some((check) => check.status === 'fail'),
     };
   }
 
@@ -166,7 +228,7 @@ const run = async (argv: Array<string>): Promise<Answer> => {
         return {
           type: 'component-list',
           data: { components },
-          text: `${renderComponentList(components)}\n\n(+n) = sub-components. Details: montage component <Name>`,
+          text: `${renderComponentList(components)}\n\n(+n) = sub-components. Details: ${cliCommand('component <Name>')}`,
         };
       }
 
@@ -197,7 +259,7 @@ const run = async (argv: Array<string>): Promise<Answer> => {
         return {
           type: 'utility-list',
           data: { utilities },
-          text: `${renderUtilityList(utilities)}\n\nDetails: montage utility <name>`,
+          text: `${renderUtilityList(utilities)}\n\nDetails: ${cliCommand('utility <name>')}`,
         };
       }
 
@@ -243,34 +305,94 @@ const run = async (argv: Array<string>): Promise<Answer> => {
       };
     }
 
+    case 'icon': {
+      const manifest = loadIconManifest(cwd);
+
+      if (values.list) {
+        return {
+          type: 'icon-list',
+          data: {
+            package: manifest.package,
+            version: manifest.version,
+            icons: manifest.icons.map((icon) => icon.name),
+          },
+          text: renderIconList(manifest),
+        };
+      }
+
+      const query = requireIconQuery(args);
+      const result = searchIcons(manifest, query);
+
+      return {
+        type: 'icon',
+        data: { query, total: result.total, icons: result.matches },
+        text: renderIconMatches(query, result),
+        resultCount: result.total,
+      };
+    }
+
+    case 'brand': {
+      const manifest = loadBrandManifest(cwd);
+
+      return {
+        type: 'brand',
+        data: { assets: manifest.assets },
+        text: renderBrand(manifest),
+      };
+    }
+
     case 'search': {
       if (args.length === 0) {
         throw new CliError(
           'ERR_USAGE',
-          'search needs a query: montage search <query>',
+          `search needs a query: ${cliCommand('search <query>')}`,
         );
       }
 
       const manifest = loadManifest(cwd);
-      const results = searchComponents(manifest, args.join(' ')).slice(0, 10);
+      const query = args.join(' ');
+      const icons = optional(() => loadIconManifest(cwd));
+      const brand = optional(() => loadBrandManifest(cwd));
+      const results = [
+        ...searchComponents(manifest, query),
+        ...(icons ? iconSearchResults(icons, query) : []),
+        ...(brand ? brandSearchResults(brand, query) : []),
+      ]
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+        .slice(0, 10);
 
       return {
         type: 'search',
         data: { results },
+        resultCount: results.length,
         text:
           results.length === 0
-            ? 'No match. List everything with: montage component --list'
+            ? `No match. List everything with: ${cliCommand('component --list')}`
             : results
                 .map(
                   (result) =>
-                    `${result.name} [${result.category ?? 'other'}] — matched ${result.matched}\n  → ${result.command}`,
+                    `${result.name} [${result.category ?? 'other'}] — matched ${result.matched}\n  → ${cliCommand(result.command.slice(CLI_BIN.length + 1))}`,
                 )
                 .join('\n'),
       };
     }
 
+    case 'getting-started': {
+      const guide = loadManifest(cwd).readGettingStarted();
+
+      if (!guide) {
+        throw new CliError(
+          'ERR_MANIFEST_NOT_FOUND',
+          'The installed @montage-ui/core ships no README to read the setup steps from.',
+        );
+      }
+
+      return { type: 'getting-started', data: { guide }, text: guide };
+    }
+
     case 'init': {
       const results = init(loadManifest(cwd), cwd, {
+        invocation: resolveInvocation(cwd),
         files: values.file,
         check: values.check,
       });
@@ -292,14 +414,20 @@ const run = async (argv: Array<string>): Promise<Answer> => {
   }
 };
 
-const report = (status: 'success' | 'failure', errorCode?: string) => {
+const report = (
+  status: 'success' | 'failure',
+  detail: { errorCode?: string; resultCount?: number } = {},
+) => {
   if (!tracked) return;
 
   trackCommand(tracked.credentials, {
     command: tracked.command,
     args: tracked.args,
     status,
-    ...(errorCode && { errorCode }),
+    ...(detail.errorCode && { errorCode: detail.errorCode }),
+    ...(detail.resultCount !== undefined && {
+      resultCount: detail.resultCount,
+    }),
     cliVersion,
   });
 };
@@ -321,7 +449,9 @@ const main = async () => {
           })
         : answer.text,
     );
-    report('success');
+    report('success', { resultCount: answer.resultCount });
+
+    if (answer.failed) process.exitCode = 1;
   } catch (error) {
     const cliError =
       error instanceof CliError
@@ -349,7 +479,7 @@ const main = async () => {
       );
     }
 
-    report('failure', cliError.code);
+    report('failure', { errorCode: cliError.code });
     process.exitCode = 1;
   }
 };

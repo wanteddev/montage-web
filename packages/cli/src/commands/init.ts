@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { name as CLI_PACKAGE } from '../../package.json';
 import { CliError } from '../errors';
+import { cliCommand } from '../runner';
 
 import type { Manifest } from '../manifest/load';
 
@@ -14,7 +16,10 @@ const BLOCK = new RegExp(`${START.source}[\\s\\S]*?${END}`);
  * regenerated from the installed core, so re-running init after an upgrade
  * refreshes it.
  */
-export const renderAgentDocs = (manifest: Manifest) => {
+export const renderAgentDocs = (
+  manifest: Manifest,
+  invocation = `npx ${CLI_PACKAGE}`,
+) => {
   const { version, components } = manifest.index;
 
   return `<!-- MONTAGE:START ${version} — managed by \`montage init\`, edits inside are overwritten -->
@@ -23,28 +28,31 @@ export const renderAgentDocs = (manifest: Manifest) => {
 UI in this project is built with Montage, ${components.length} components. Look a component up with the CLI before you use it. Never guess a prop.
 
 \`\`\`bash
-npx montage component --list              # every component, grouped by category
-npx montage search "<what you need>"      # find a component, hook, utility or token by need
-npx montage component <Name>              # props, section titles, one example
-npx montage component <Name> --section "<title>"  # one guide section with its examples
-npx montage utility --list                # hooks and style utilities (theme control, media queries, …)
-npx montage utility <name>
-npx montage token                         # how to use design tokens, and the semantic color roles
-npx montage token <path>                  # values under a path, e.g. foreground.neutral
+${invocation} component --list              # every component, grouped by category
+${invocation} search "<what you need>"      # find a component, hook, utility, token or icon by need
+${invocation} component <Name>              # props, section titles, one example
+${invocation} component <Name> --section "<title>"  # one guide section with its examples
+${invocation} utility --list                # hooks and style utilities (theme control, media queries, …)
+${invocation} utility <name>
+${invocation} token                         # how to use design tokens, and the semantic color roles
+${invocation} token <path>                  # values under a path, e.g. foreground.neutral
+${invocation} icon <words>                  # find an icon by meaning, e.g. delete or 삭제, with its import line
+${invocation} brand                         # the Wanted logo and symbol, and the rules for using them
 \`\`\`
 
-Add \`--json\` to any command for structured output.
+Add \`--json\` to any command for structured output. When a command fails in a way its message does not explain, run \`${invocation} doctor\`.
 
-The CLI needs a signed-in company account. If a command fails with \`ERR_LOGIN_REQUIRED\`, stop and ask the user to run \`npx montage login\`, then continue once they have.
+The CLI needs a signed-in company account. If a command fails with \`ERR_LOGIN_REQUIRED\`, stop and ask the user to run \`${invocation} login\`, then continue once they have.
 
 Rules
 
 - Use a Montage component before a raw element: \`Button\` not \`<button>\`, \`Typography\` not \`<p>\`/\`<h1>\`, \`FlexBox\`/\`Grid\` for layout, \`TextField\` not \`<input>\`.
 - Look up the parent component (\`Modal\`, \`Card\`, \`Tab\`); its answer lists the sub-components it is composed from.
 - Props first (\`size\`, \`color\`, \`variant\`), \`sx\` only when no prop covers it.
-- Colors are semantic tokens: \`theme.semantic.*\` inside an \`sx\` callback, or the CSS variable where there is no theme object. No raw hex values. \`montage token\` lists the roles.
-- Icons come from \`@montage-ui/icon\`.
-- Self-check before you finish: every component and prop you used appears in \`montage component <Name>\` output for this version.
+- Colors are semantic tokens: \`theme.semantic.*\` inside an \`sx\` callback, or the CSS variable where there is no theme object. No raw hex values. \`${invocation} token\` lists the roles.
+- Icons come from \`@montage-ui/icon\`. Find one with \`${invocation} icon <words>\` before you draw or import another.
+- The Wanted logo and symbol come from \`${invocation} brand\`. Use them as they are.
+- Self-check before you finish: every component and prop you used appears in \`${invocation} component <Name>\` output for this version.
 ${END}`;
 };
 
@@ -81,7 +89,7 @@ const applyBlock = (
   if (hasBrokenMarkers(current)) {
     throw new CliError(
       'ERR_USAGE',
-      `${file} has an incomplete or repeated Montage block. Keep exactly one \`<!-- MONTAGE:START … -->\` … \`${END}\` pair, or remove the markers, then run \`montage init\` again.`,
+      `${file} has an incomplete or repeated Montage block. Keep exactly one \`<!-- MONTAGE:START … -->\` … \`${END}\` pair, or remove the markers, then run \`${cliCommand('init')}\` again.`,
     );
   }
 
@@ -111,9 +119,9 @@ const defaultTargets = (cwd: string) => {
 export const init = (
   manifest: Manifest,
   cwd: string,
-  options: { files?: Array<string>; check?: boolean },
+  options: { files?: Array<string>; check?: boolean; invocation?: string },
 ): Array<InitResult> => {
-  const block = renderAgentDocs(manifest);
+  const block = renderAgentDocs(manifest, options.invocation);
   const targets = options.files?.length ? options.files : defaultTargets(cwd);
 
   // Every target is computed before any is written, so a file that cannot be
@@ -142,7 +150,7 @@ export const init = (
   if (stale.length > 0) {
     throw new CliError(
       'ERR_AGENT_DOCS_STALE',
-      `Montage guidance is missing or out of date in ${stale.map((result) => result.file).join(', ')}. Run \`montage init\`.`,
+      `Montage guidance is missing or out of date in ${stale.map((result) => result.file).join(', ')}. Run \`${cliCommand('init')}\`.`,
     );
   }
 

@@ -1,4 +1,5 @@
 import { CliError } from '../errors';
+import { cliCommand } from '../runner';
 
 import { readCredentials, writeCredentials } from './credentials';
 import { AuthRejectedError, refreshCredentials } from './oauth';
@@ -11,7 +12,7 @@ const EXPIRY_MARGIN_MS = 60_000;
 const loginRequired = (reason: string) =>
   new CliError(
     'ERR_LOGIN_REQUIRED',
-    `${reason} Run \`montage login\` and sign in with your company account.`,
+    `${reason} Run \`${cliCommand('login')}\` and sign in with your company account.`,
   );
 
 /**

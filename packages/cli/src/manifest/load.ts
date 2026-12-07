@@ -5,20 +5,27 @@ import { CliError } from '../errors';
 
 import { MANIFEST_SCHEMA_VERSION } from './types';
 
+import type { ErrorCode } from '../errors';
 import type {
+  ManifestBrand,
   ManifestComponent,
+  ManifestIcons,
   ManifestIndex,
   ManifestTokens,
   ManifestUtility,
 } from './types';
 
 const CORE_PACKAGE = '@montage-ui/core';
+const ICON_PACKAGE = '@montage-ui/icon';
+const BRAND_PACKAGE = '@montage-ui/brand';
 
 export type Manifest = {
   index: ManifestIndex;
   readComponent: (slug: string) => ManifestComponent;
   readUtility: (slug: string) => ManifestUtility;
   readTokens: () => ManifestTokens;
+  /** The README core is published with: install and setup steps. */
+  readGettingStarted: () => string | undefined;
 };
 
 const readJson = <T>(filePath: string): T =>
@@ -29,14 +36,14 @@ const readJson = <T>(filePath: string): T =>
  * searches NODE_PATH, which package-manager shims point at their own store,
  * so it can answer with a core the project does not depend on.
  */
-const findCorePackage = (cwd: string) => {
+const findPackage = (cwd: string, packageName: string) => {
   let directory = cwd;
 
   for (;;) {
     const candidate = path.join(
       directory,
       'node_modules',
-      CORE_PACKAGE,
+      packageName,
       'package.json',
     );
 
@@ -55,7 +62,7 @@ const findCorePackage = (cwd: string) => {
  * answer describes the version the project actually builds against.
  */
 export const loadManifest = (cwd: string): Manifest => {
-  const corePackagePath = findCorePackage(cwd);
+  const corePackagePath = findPackage(cwd, CORE_PACKAGE);
 
   if (!corePackagePath) {
     throw new CliError(
@@ -100,5 +107,76 @@ export const loadManifest = (cwd: string): Manifest => {
       ),
     readTokens: () =>
       readJson<ManifestTokens>(path.join(manifestDirectory, 'tokens.json')),
+    readGettingStarted: () => {
+      const readmePath = path.join(path.dirname(corePackagePath), 'README.md');
+
+      return fs.existsSync(readmePath)
+        ? fs.readFileSync(readmePath, 'utf-8')
+        : undefined;
+    },
   };
 };
+
+/**
+ * Loads the manifest a package other than core ships. Icons and brand assets
+ * are packages of their own, so a project can have core without them.
+ */
+const loadPackageManifest = <
+  T extends { schemaVersion: number; version: string },
+>(
+  cwd: string,
+  packageName: string,
+  file: string,
+  notFound: ErrorCode,
+): T => {
+  const packagePath = findPackage(cwd, packageName);
+
+  if (!packagePath) {
+    throw new CliError(
+      notFound,
+      `${packageName} is not installed in ${cwd}. Install it, or pass --cwd <project>.`,
+    );
+  }
+
+  const manifestPath = path.join(
+    path.dirname(packagePath),
+    'dist/manifest',
+    file,
+  );
+
+  if (!fs.existsSync(manifestPath)) {
+    const { version } = readJson<{ version: string }>(packagePath);
+
+    throw new CliError(
+      'ERR_MANIFEST_NOT_FOUND',
+      `${packageName}@${version} does not ship a manifest. Upgrade ${packageName} to a version that includes dist/manifest.`,
+    );
+  }
+
+  const manifest = readJson<T>(manifestPath);
+
+  if (manifest.schemaVersion > MANIFEST_SCHEMA_VERSION) {
+    throw new CliError(
+      'ERR_MANIFEST_NOT_FOUND',
+      `${packageName}@${manifest.version} ships manifest schema ${manifest.schemaVersion}, newer than this CLI understands. Upgrade @montage-ui/cli.`,
+    );
+  }
+
+  return manifest;
+};
+
+export const loadIconManifest = (cwd: string) =>
+  loadPackageManifest<ManifestIcons>(
+    cwd,
+    ICON_PACKAGE,
+    'icons.json',
+    'ERR_ICON_PACKAGE_NOT_FOUND',
+  );
+
+export const loadBrandManifest = (cwd: string) =>
+  loadPackageManifest<ManifestBrand>(
+    cwd,
+    BRAND_PACKAGE,
+    'brand.json',
+    'ERR_BRAND_PACKAGE_NOT_FOUND',
+  );

@@ -4,6 +4,7 @@ import {
   findUtility,
   suggestComponents,
 } from '../manifest/search';
+import { cliCommand } from '../runner';
 
 import {
   renderSectionTitles,
@@ -95,7 +96,7 @@ export const getComponents = (
       throw new CliError(
         'ERR_UNKNOWN_COMPONENT',
         utility
-          ? `"${name}" is a ${utility.kind}, not a component. Run: montage utility ${utility.name}`
+          ? `"${name}" is a ${utility.kind}, not a component. Run: ${cliCommand(`utility ${utility.name}`)}`
           : `No component "${name}" in ${manifest.index.package}@${manifest.index.version}.`,
         utility ? [] : suggestComponents(manifest, name),
       );
@@ -203,7 +204,7 @@ export const renderComponent = (
     `import { ${names.join(', ')} } from '${component.package}';`,
     ...shownExports.map(renderExport),
     hiddenExports.length > 0 &&
-      `Also exports: ${hiddenExports.join(', ')} — props with --detail full, or montage component <Name>`,
+      `Also exports: ${hiddenExports.join(', ')} — props with --detail full, or ${cliCommand('component <Name>')}`,
     ...component.guides.map((guide) => renderGuide(guide, detail)),
     detail === 'brief' &&
       component.guides.length > 0 &&

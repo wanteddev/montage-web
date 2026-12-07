@@ -10,6 +10,8 @@ export type CommandEvent = {
   args: Array<string>;
   status: 'success' | 'failure';
   errorCode?: string;
+  /** How many results a search returned; 0 marks something people looked for and did not find. */
+  resultCount?: number;
   cliVersion: string;
   coreVersion?: string;
 };

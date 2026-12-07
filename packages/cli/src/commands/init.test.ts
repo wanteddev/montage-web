@@ -23,6 +23,22 @@ describe('init', () => {
     ]);
   });
 
+  it('writes commands with the invocation it is given, never the bare bin behind npx', () => {
+    const cwd = createProject();
+    const manifest = loadManifest(cwd);
+
+    init(manifest, cwd, { invocation: 'pnpm exec montage' });
+    expect(read(cwd, 'AGENTS.md')).toContain(
+      'pnpm exec montage component --list',
+    );
+
+    init(manifest, cwd, {});
+    expect(read(cwd, 'AGENTS.md')).toContain(
+      'npx @montage-ui/cli component --list',
+    );
+    expect(read(cwd, 'AGENTS.md')).not.toMatch(/npx montage/);
+  });
+
   it('replaces only its own block and keeps the rest of the file', () => {
     const cwd = createProject();
     const manifest = loadManifest(cwd);

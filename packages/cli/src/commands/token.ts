@@ -1,4 +1,5 @@
 import { CliError } from '../errors';
+import { cliCommand } from '../runner';
 
 import type { Manifest } from '../manifest/load';
 import type {
@@ -130,9 +131,9 @@ export const renderTokenOverview = (
 
   return [
     TOKEN_USAGE,
-    `Semantic colors — values: montage token <path>\n${semantic
+    `Semantic colors — values: ${cliCommand('token <path>')}\n${semantic
       .map((entry) => `  ${entry.path} — ${entry.description}`)
       .join('\n')}`,
-    `Other tokens — values: montage token <name>, e.g. montage token atomic.blue\n  ${summarize(others)}`,
+    `Other tokens — values: ${cliCommand('token <name>')}, e.g. ${cliCommand('token atomic.blue')}\n  ${summarize(others)}`,
   ].join('\n\n');
 };

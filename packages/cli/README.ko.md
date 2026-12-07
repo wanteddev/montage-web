@@ -2,9 +2,7 @@
 
 [English](./README.md) | [한국어](./README.ko.md)
 
-터미널에서 Montage 컴포넌트를 조회합니다. CLI는 `@montage-ui/core`가 `dist/manifest`에 함께 배포하는 컴포넌트 매니페스트를 읽기 때문에, 최신 문서 사이트가 아니라 프로젝트에 설치된 버전을 기준으로 답합니다.
-
-사람과 코딩 에이전트가 함께 쓰도록 만들었습니다. 같은 명령이 양쪽에 같은 레퍼런스를 돌려줍니다.
+터미널에서 Montage의 컴포넌트, 훅, 토큰, 아이콘, 브랜드 에셋을 조회하는 CLI입니다. 프로젝트에 설치된 `@montage-ui/*` 패키지의 매니페스트를 읽으므로 출력이 설치된 버전과 일치합니다.
 
 ## 설치
 
@@ -12,23 +10,42 @@
 pnpm add -D @montage-ui/cli
 ```
 
-회사 Google 계정으로 로그인합니다. 모든 조회에 로그인이 필요합니다.
+패키지 매니저로 실행합니다.
+
+| 패키지 매니저 | 명령                  |
+| ------------- | --------------------- |
+| pnpm          | `pnpm exec montage`   |
+| yarn          | `yarn montage`        |
+| npm           | `npx @montage-ui/cli` |
+
+> **주의:** `npx montage`는 실행하지 마세요. npm 레지스트리의 `montage`는 다른 패키지이며, 이 CLI가 프로젝트에 설치되어 있지 않으면 npx가 그 패키지를 내려받습니다.
+
+CLI가 출력하는 명령과 `init`이 작성하는 안내에는 프로젝트에 맞는 형태가 이미 들어 있습니다.
+
+### 로그인
+
+모든 조회에 회사 Google 계정 로그인이 필요합니다.
 
 ```sh
-pnpm exec montage login    # 브라우저가 열리고, URL도 함께 출력됩니다
+pnpm exec montage login    # 브라우저가 열리며 URL도 함께 출력
 pnpm exec montage whoami
 pnpm exec montage logout
 ```
 
-세션은 `~/.config/montage/credentials.json`에 본인만 읽을 수 있게 저장되고 자동으로 갱신됩니다. 로그인된 세션은 오프라인에서도 계속 동작합니다. 로그인은 Montage MCP 서버와 같은 OAuth 서버를 거치며, `MONTAGE_AUTH_URL`로 다른 서버를 지정할 수 있습니다.
+- 세션은 `~/.config/montage/credentials.json`에 소유자만 읽을 수 있는 권한으로 저장되며 자동으로 갱신됩니다.
+- 로그인된 세션은 오프라인에서도 동작합니다.
+- Montage MCP 서버와 같은 OAuth 서버로 로그인합니다. 다른 서버를 쓰려면 `MONTAGE_AUTH_URL`을 지정합니다.
 
-그다음 `init`을 한 번 실행합니다. `AGENTS.md`에 짧은 Montage 안내를 써 넣어(`CLAUDE.md`가 있고 `AGENTS.md`를 import하지 않으면 그 파일에도), 프로젝트에서 일하는 에이전트가 props를 추측하지 않고 컴포넌트를 조회하게 합니다.
+### 에이전트 문서 설정
+
+`init`을 한 번 실행합니다. `AGENTS.md`에 코딩 에이전트용 Montage 안내를 작성합니다. `CLAUDE.md`가 있고 `AGENTS.md`를 import하지 않으면 `CLAUDE.md`에도 작성합니다.
 
 ```sh
 pnpm exec montage init
 ```
 
-`@montage-ui/core`를 업그레이드한 뒤 다시 실행하면 자기 블록만 교체합니다. `montage init --check`는 안내가 없거나 오래됐을 때 종료 코드 1로 끝나므로 CI에 쓰기 좋습니다.
+- `@montage-ui/core`를 업그레이드한 뒤 다시 실행합니다. Montage 블록만 교체됩니다.
+- `montage init --check`는 안내가 없거나 오래되었으면 종료 코드 1로 끝납니다. CI에서 사용합니다.
 
 ## 명령
 
@@ -37,15 +54,21 @@ montage component --list                 # 전체 컴포넌트를 카테고리�
 montage component --list --category actions
 montage component Button                 # props, 가이드 섹션 제목, 예제 하나
 montage component Modal --detail full    # 모든 서브 컴포넌트와 가이드 섹션, 예제
-montage component ModalContent           # 서브 컴포넌트는 소유 컴포넌트로 해석
+montage component ModalContent           # 서브 컴포넌트는 상위 컴포넌트로 조회
 montage component Switch --section controlled   # 가이드 섹션 하나와 그 예제
 montage utility --list                   # 훅과 스타일 유틸리티
-montage utility useThemeControl          # respondTo는 Media 가이드로 해석
+montage utility useThemeControl          # respondTo는 Media 가이드로 조회
 montage token                            # 토큰 사용법과 시맨틱 색상 역할 목록
-montage token foreground.neutral         # 경로 아래의 값: 테마 경로, CSS 변수, 라이트·다크
+montage token foreground.neutral         # 경로 아래의 값 (테마 경로, CSS 변수, 라이트·다크)
 montage token atomic.blue radius         # 여러 경로를 한 번에
-montage search "bottom sheet"            # 필요로 컴포넌트·훅·유틸리티·색상 역할 찾기
+montage icon 삭제                        # 뜻으로 아이콘 검색 (한글·영문), import 문 포함
+montage icon bookmark solid              # 모든 단어가 일치해야 함 (solid / outlined로 스타일 지정)
+montage icon --list                      # 전체 아이콘 이름
+montage brand                            # 원티드 로고와 심볼, props와 사용 규칙
+montage search "bottom sheet"            # 용도로 컴포넌트·훅·유틸리티·색상 역할·아이콘 검색
+montage getting-started                  # 새 프로젝트의 설치와 설정 방법
 montage init [--file <path>...] [--check]
+montage doctor                           # 설치 상태 점검 (아래 참고)
 ```
 
 | 옵션             | 의미                                                       |
@@ -54,6 +77,22 @@ montage init [--file <path>...] [--check]
 | `--detail <lvl>` | `brief`(기본) 또는 `full`                                  |
 | `--section <t>`  | 제목에 `<t>`가 들어간 가이드 섹션만 출력                   |
 | `--cwd <dir>`    | `@montage-ui/core`를 읽을 프로젝트. 기본값은 현재 디렉터리 |
+
+## Doctor
+
+`montage doctor`는 설치 상태를 점검하고 문제마다 해결 방법을 출력합니다. 로그인 없이 실행됩니다.
+
+| 점검              | 결과 | 조건                                                   |
+| ----------------- | ---- | ------------------------------------------------------ |
+| `core`            | fail | `@montage-ui/core`가 설치되지 않음                     |
+| `manifest`        | fail | 설치된 core에 매니페스트가 없음 (4.5.0 미만)           |
+| `versions`        | fail | `@montage-ui/*` 패키지 중 core와 버전이 다른 것이 있음 |
+| `cli`             | warn | CLI가 프로젝트 의존성이 아니거나 core와 버전이 다름    |
+| `package-manager` | warn | 여러 패키지 매니저의 lockfile이 함께 있음              |
+| `agent-docs`      | warn | Montage 블록이 없거나 다른 core 버전 기준으로 작성됨   |
+| `login`           | warn | 로그인하지 않음                                        |
+
+fail이 하나라도 있으면 종료 코드 1로 끝납니다. warn은 종료 코드를 바꾸지 않습니다.
 
 ## JSON 출력
 
@@ -66,34 +105,62 @@ montage init [--file <path>...] [--check]
 { "apiVersion": 1, "error": { "code": "ERR_UNKNOWN_COMPONENT", "message": "…", "suggestions": ["Button"] } }
 ```
 
-오류 코드는 고정입니다. 한 번 정한 코드는 이름을 바꾸거나 다른 뜻으로 재사용하지 않습니다.
+오류 코드는 이름을 바꾸거나 재사용하지 않습니다.
 
-| 코드                     | 발생 조건                                                        |
-| ------------------------ | ---------------------------------------------------------------- |
-| `ERR_USAGE`              | 플래그나 인자가 없거나 잘못됨                                    |
-| `ERR_UNKNOWN_COMMAND`    | 없는 명령                                                        |
-| `ERR_CORE_NOT_FOUND`     | 프로젝트에 `@montage-ui/core`가 설치되지 않음                    |
-| `ERR_MANIFEST_NOT_FOUND` | 설치된 core가 매니페스트 도입 이전 버전이거나 CLI보다 새 버전    |
-| `ERR_UNKNOWN_COMPONENT`  | 그 이름의 컴포넌트나 서브 컴포넌트가 없음                        |
-| `ERR_UNKNOWN_UTILITY`    | 그 이름의 훅이나 유틸리티가 없음                                 |
-| `ERR_UNKNOWN_SECTION`    | `--section`에 맞는 제목이 없음. `suggestions`에 제목 목록이 담김 |
-| `ERR_UNKNOWN_TOKEN`      | 맞는 토큰이나 그룹이 없음. `suggestions`에 가까운 그룹이 담김    |
-| `ERR_AGENT_DOCS_STALE`   | `init --check`에서 안내가 없거나 오래됨                          |
-| `ERR_LOGIN_REQUIRED`     | 로그인하지 않았거나 세션이 거부됨. `montage login` 실행          |
-| `ERR_LOGIN_FAILED`       | 브라우저 로그인이 취소되었거나 시간 초과 또는 거부됨             |
-| `ERR_AUTH_UNREACHABLE`   | `montage login`이 로그인 서버에 닿지 못함                        |
+| 코드                          | 발생 조건                                                           |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `ERR_USAGE`                   | 플래그나 인자가 없거나 잘못됨                                       |
+| `ERR_UNKNOWN_COMMAND`         | 없는 명령                                                           |
+| `ERR_CORE_NOT_FOUND`          | 프로젝트에 `@montage-ui/core`가 설치되지 않음                       |
+| `ERR_MANIFEST_NOT_FOUND`      | 설치된 core가 매니페스트 도입 이전 버전이거나 CLI보다 새 버전       |
+| `ERR_UNKNOWN_COMPONENT`       | 그 이름의 컴포넌트나 서브 컴포넌트가 없음                           |
+| `ERR_UNKNOWN_UTILITY`         | 그 이름의 훅이나 유틸리티가 없음                                    |
+| `ERR_UNKNOWN_SECTION`         | `--section`에 맞는 제목이 없음. `suggestions`에 제목 목록이 담김    |
+| `ERR_UNKNOWN_TOKEN`           | 맞는 토큰이나 그룹이 없음. `suggestions`에 가까운 그룹이 담김       |
+| `ERR_ICON_PACKAGE_NOT_FOUND`  | `@montage-ui/icon`이 설치되지 않은 곳에서 `montage icon`을 실행함   |
+| `ERR_BRAND_PACKAGE_NOT_FOUND` | `@montage-ui/brand`가 설치되지 않은 곳에서 `montage brand`를 실행함 |
+| `ERR_AGENT_DOCS_STALE`        | `init --check`에서 안내가 없거나 오래됨                             |
+| `ERR_LOGIN_REQUIRED`          | 로그인하지 않았거나 세션이 거부됨. `montage login` 실행             |
+| `ERR_LOGIN_FAILED`            | 브라우저 로그인이 취소되었거나 시간 초과 또는 거부됨                |
+| `ERR_AUTH_UNREACHABLE`        | `montage login`이 로그인 서버에 닿지 못함                           |
 
 ## 사용 보고
 
-조회할 때마다 명령, 인자, 성공 여부, CLI 버전을 로그인한 계정 이름으로 Montage 서버에 보고합니다. 분리된 프로세스가 전송하므로 명령이 이를 기다리지 않습니다. `MONTAGE_TELEMETRY=0`으로 끌 수 있습니다.
+조회할 때마다 로그인한 계정으로 아래 내용을 Montage 서버에 전송합니다.
+
+- 명령과 인자
+- 성공 여부
+- CLI 버전
+- 결과 수 (`search`, `icon`)
+
+별도 프로세스가 전송하므로 명령 실행이 지연되지 않습니다. 끄려면 `MONTAGE_TELEMETRY=0`을 지정합니다.
 
 ## 매니페스트
 
-`@montage-ui/core`는 `dist/manifest/index.json`과 함께, 컴포넌트마다 `dist/manifest/components/<slug>.json`, 훅·유틸리티마다 `dist/manifest/utilities/<slug>.json`, 모든 테마 값을 담은 `dist/manifest/tokens.json`을 배포합니다. `@montage-ui/core/manifest/*.json`으로 import할 수도 있습니다. props는 TypeScript 소스에서, 가이드는 웹 문서에서 가져옵니다. 토큰 값은 `@montage-ui/theme`에서, 시맨틱 색상 그룹의 용도 설명은 문서 페이지가 렌더링하는 것과 같은 데이터에서 가져옵니다. 타입은 [`src/manifest/types.ts`](./src/manifest/types.ts)에 있습니다.
+각 패키지는 `dist/manifest`에 매니페스트를 포함합니다. `<package>/manifest/*.json`으로 import할 수도 있습니다.
+
+| 패키지              | 파일                     | 내용                                   |
+| ------------------- | ------------------------ | -------------------------------------- |
+| `@montage-ui/core`  | `index.json`             | 컴포넌트, 훅, 유틸리티, 토큰 그룹 목록 |
+| `@montage-ui/core`  | `components/<slug>.json` | 컴포넌트 하나의 props와 가이드         |
+| `@montage-ui/core`  | `utilities/<slug>.json`  | 훅 또는 유틸리티 하나의 가이드         |
+| `@montage-ui/core`  | `tokens.json`            | 모든 테마 값                           |
+| `@montage-ui/icon`  | `icons.json`             | 아이콘별 이름, 용도, 키워드, 스타일    |
+| `@montage-ui/brand` | `brand.json`             | 브랜드 마크별 props, 가이드라인, 예제  |
+
+출처:
+
+- props: TypeScript 소스
+- 가이드: 웹 문서
+- 토큰 값: `@montage-ui/theme`
+- 시맨틱 색상 그룹의 용도 설명: 문서 페이지가 렌더링하는 데이터
+- 아이콘 설명: Figma에서 동기화
+
+타입은 [`src/manifest/types.ts`](./src/manifest/types.ts)에 있습니다.
 
 ## 프로그래밍 API
 
-같은 조회 기능을 import해서 쓸 수 있습니다. Montage MCP 서버가 CLI와 같은 출력으로 답하는 방식입니다.
+조회 기능은 함수로도 export됩니다. Montage MCP 서버가 이 함수를 사용합니다.
 
 ```ts
 import { getComponents, loadManifest, renderComponent } from '@montage-ui/cli';
