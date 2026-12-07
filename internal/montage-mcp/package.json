@@ -15,7 +15,7 @@
     "bin/**/*"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12"
   },
   "exports": {
     "./package.json": "./package.json"
