@@ -30,6 +30,11 @@ const telemetryCollection = firestore
   .collection('tracks')
   .doc('events')
   .collection('list');
+// CLI commands are kept apart from MCP tool calls, which live in `list`.
+const cliTelemetryCollection = firestore
+  .collection('tracks')
+  .doc('events')
+  .collection('cli');
 const telemetryClients = firestore.collection('tracks').doc('clients');
 
 let clientRegistry: Record<string, string> = {};
@@ -152,7 +157,7 @@ app.post('/cli/track', auth, async (req, res) => {
     typeof value === 'string' ? value.slice(0, 200) : undefined;
 
   try {
-    await telemetryCollection.add({
+    await cliTelemetryCollection.add({
       name: 'cli_command',
       toolName: event.command.slice(0, 50),
       transport: 'cli',
