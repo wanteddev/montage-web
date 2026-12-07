@@ -1,8 +1,10 @@
 /**
- * Shape of the component manifest that `@montage-ui/core` ships in
- * `dist/manifest`. The generator (`scripts/api-generator`) writes it and the
- * CLI reads it from the project's installed core, so answers always match the
- * installed version.
+ * Shape of the manifests `@montage-ui/core`, `@montage-ui/icon` and
+ * `@montage-ui/brand` ship in `dist/manifest`. Each starts at `index.json`,
+ * which lists what the package has, and keeps the details in files beside it.
+ * The generator (`scripts/api-generator`) writes them and the CLI reads them
+ * from the packages the project installs, so answers match the installed
+ * version.
  */
 export const MANIFEST_SCHEMA_VERSION = 1;
 
@@ -112,31 +114,54 @@ export type ManifestIcon = {
   style?: string;
 };
 
-/** The icon manifest `@montage-ui/icon` ships in `dist/manifest/icons.json`. */
-export type ManifestIcons = {
+export type ManifestIconEntry = Pick<ManifestIcon, 'name' | 'style'>;
+
+/** `@montage-ui/icon/dist/manifest/index.json`: every icon by name. */
+export type ManifestIconIndex = {
   schemaVersion: number;
   version: string;
   package: string;
+  icons: Array<ManifestIconEntry>;
+};
+
+/** `@montage-ui/icon/dist/manifest/icons.json`: what a search reads. */
+export type ManifestIconDetails = {
+  schemaVersion: number;
   icons: Array<ManifestIcon>;
 };
 
+/** The icon manifest as the CLI holds it: the index joined with its details. */
+export type ManifestIcons = Omit<ManifestIconIndex, 'icons'> & {
+  icons: Array<ManifestIcon>;
+};
+
+/** `@montage-ui/brand/dist/manifest/assets/<slug>.json`. */
 export type ManifestBrandAsset = {
+  schemaVersion: number;
   name: string;
-  /** The package that exports it: the symbol mark ships with the icons. */
-  package: string;
+  slug: string;
   description: string;
   /** What must hold wherever the asset is used. */
   guidelines: Array<string>;
   examples: Array<string>;
-  /** Absent for an asset another package exports. */
-  props?: Array<ManifestProp>;
+  props: Array<ManifestProp>;
 };
 
-/** The brand manifest `@montage-ui/brand` ships in `dist/manifest/brand.json`. */
-export type ManifestBrand = {
+export type ManifestBrandEntry = Pick<
+  ManifestBrandAsset,
+  'name' | 'slug' | 'description'
+>;
+
+/** `@montage-ui/brand/dist/manifest/index.json`: every brand asset by name. */
+export type ManifestBrandIndex = {
   schemaVersion: number;
   version: string;
   package: string;
+  assets: Array<ManifestBrandEntry>;
+};
+
+/** The brand manifest as the CLI holds it: the index joined with each asset's file. */
+export type ManifestBrand = Omit<ManifestBrandIndex, 'assets'> & {
   assets: Array<ManifestBrandAsset>;
 };
 

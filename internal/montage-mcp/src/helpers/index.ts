@@ -17,7 +17,7 @@ export const manifest: Manifest = {
   readComponent: (slug) => readBundled(manifestData.components, slug),
   readUtility: (slug) => readBundled(manifestData.utilities, slug),
   readTokens: () => manifestData.tokens as ReturnType<Manifest['readTokens']>,
-  readGettingStarted: () => readme,
+  readDoc: () => readme,
 };
 
 /** Icons and brand marks of the release this server is deployed with. */

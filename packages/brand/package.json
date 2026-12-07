@@ -59,7 +59,6 @@
         "inputs": [
           "default",
           "^default",
-          "{workspaceRoot}/docs/data/foundations/brand-assets.json",
           "{workspaceRoot}/scripts/api-generator/src/**/*"
         ]
       }

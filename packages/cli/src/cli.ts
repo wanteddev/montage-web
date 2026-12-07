@@ -55,6 +55,7 @@ import {
 
 import type { Credentials } from './auth/credentials';
 import type { Detail } from './commands/component';
+import type { DocTopic } from './manifest/load';
 
 const API_VERSION = 1;
 
@@ -67,9 +68,9 @@ Usage
   montage utility [--list | <name>]              Hooks and style utilities (useThemeControl, respondTo, …)
   montage token [<path>...]                      Design tokens: how to use them, or the values under a path
   montage icon <words> | --list                  Find an icon by meaning, with its import line
-  montage brand                                  The Wanted logo and symbol, and how to use them
+  montage brand                                  The Wanted logo from @montage-ui/brand, and how to use it
   montage search <query>                         Find a component, hook, utility, token or icon by need
-  montage getting-started                        Install and setup steps for a new project
+  montage docs [<topic>]                         Guides by topic, e.g. docs getting-started
   montage init [--file <path>...] [--check]      Write Montage guidance into AGENTS.md / CLAUDE.md
   montage doctor                                 Check the install: versions, manifest, agent docs, login
   montage login | logout | whoami                Sign in with your company account (required for every lookup)
@@ -94,7 +95,7 @@ type Answer = {
 };
 
 const DATA_COMMANDS = [
-  'getting-started',
+  'docs',
   'component',
   'utility',
   'token',
@@ -102,6 +103,14 @@ const DATA_COMMANDS = [
   'brand',
   'search',
   'init',
+];
+
+/** Guides that are read whole, by topic. */
+const DOC_TOPICS: Array<{ name: DocTopic; description: string }> = [
+  {
+    name: 'getting-started',
+    description: 'Install and setup steps for a new project',
+  },
 ];
 
 /** Icons and brand assets join a search only where their packages are installed. */
@@ -337,7 +346,7 @@ const run = async (argv: Array<string>): Promise<Answer> => {
       return {
         type: 'brand',
         data: { assets: manifest.assets },
-        text: renderBrand(manifest),
+        text: `${renderBrand(manifest)}\n\nThe symbol mark alone is an icon: ${cliCommand('icon symbol')}`,
       };
     }
 
@@ -377,17 +386,37 @@ const run = async (argv: Array<string>): Promise<Answer> => {
       };
     }
 
-    case 'getting-started': {
-      const guide = loadManifest(cwd).readGettingStarted();
+    case 'docs': {
+      const [topic] = args;
 
-      if (!guide) {
+      if (!topic) {
+        return {
+          type: 'docs-list',
+          data: { topics: DOC_TOPICS },
+          text: `${DOC_TOPICS.map((item) => `${item.name} — ${item.description}`).join('\n')}\n\nRead one: ${cliCommand('docs <topic>')}`,
+        };
+      }
+
+      const found = DOC_TOPICS.find((item) => item.name === topic);
+
+      if (!found) {
         throw new CliError(
-          'ERR_MANIFEST_NOT_FOUND',
-          'The installed @montage-ui/core ships no README to read the setup steps from.',
+          'ERR_UNKNOWN_DOC',
+          `No doc "${topic}".`,
+          DOC_TOPICS.map((item) => item.name),
         );
       }
 
-      return { type: 'getting-started', data: { guide }, text: guide };
+      const text = loadManifest(cwd).readDoc(found.name);
+
+      if (!text) {
+        throw new CliError(
+          'ERR_MANIFEST_NOT_FOUND',
+          `The installed @montage-ui/core does not ship the "${found.name}" doc.`,
+        );
+      }
+
+      return { type: 'docs', data: { topic: found.name, text }, text };
     }
 
     case 'init': {

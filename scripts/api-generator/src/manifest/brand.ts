@@ -4,80 +4,101 @@ import path from 'node:path';
 import { MANIFEST_SCHEMA_VERSION } from '../../../../packages/cli/src/manifest/types';
 import { Parser } from '../parser';
 
+import { findJsDoc, parseBrandDoc } from './brand-doc';
+
 import type {
-  ManifestBrand,
   ManifestBrandAsset,
+  ManifestBrandIndex,
 } from '../../../../packages/cli/src/manifest/types';
 
 const root = path.join(process.cwd(), '../..');
 const packageDirectory = path.join(root, 'packages/brand');
-
-type AssetGuide = Omit<ManifestBrandAsset, 'props'>;
-
-const guides = JSON.parse(
-  fs.readFileSync(
-    path.join(root, 'docs/data/foundations/brand-assets.json'),
-    'utf-8',
-  ),
-) as Array<AssetGuide>;
+const componentsDirectory = path.join(packageDirectory, 'src/components');
 
 const parser = new Parser(path.join(packageDirectory, 'tsconfig.json'));
-const components = parser.parse(
-  parser
-    .getExportedItems()
-    .filter((item) =>
-      item.filePath.startsWith(path.join(packageDirectory, 'src/components/')),
-    ),
-);
+
+// Each component is exported from its own folder and again from the barrels;
+// the folder's file is the one that holds the JSDoc.
+const components = parser
+  .parse(
+    parser
+      .getExportedItems()
+      .filter((item) =>
+        path
+          .relative(componentsDirectory, item.filePath)
+          .match(/^[^./][^/]*\/index\.tsx$/),
+      ),
+  )
+  .filter(
+    (component, index, all) =>
+      all.findIndex((other) => other.name === component.name) === index,
+  );
+
 const { name, version } = JSON.parse(
   fs.readFileSync(path.join(packageDirectory, 'package.json'), 'utf-8'),
 ) as { name: string; version: string };
 
-// The guide is written by hand, so an export it does not cover, or a name it
-// gets wrong, has to stop the build rather than ship a manifest with a hole.
-const exported = new Set(components.map((component) => component.name));
-const guided = new Set(
-  guides.filter((guide) => guide.package === name).map((guide) => guide.name),
-);
-const missing = [...exported].filter((item) => !guided.has(item));
-const unknown = [...guided].filter((item) => !exported.has(item));
+const kebabCase = (value: string) =>
+  value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
-if (missing.length > 0 || unknown.length > 0) {
-  throw new Error(
-    `docs/data/foundations/brand-assets.json is out of step with ${name}. Not described: ${missing.join(', ') || 'none'}. Not exported: ${unknown.join(', ') || 'none'}.`,
+const assets = components.map((component): ManifestBrandAsset => {
+  const jsdoc = findJsDoc(
+    fs.readFileSync(component.filePath, 'utf-8'),
+    component.name,
   );
+  const doc = jsdoc ? parseBrandDoc(jsdoc) : undefined;
+
+  // A brand mark comes with rules for using it, so one without them stops
+  // the build rather than ship with nothing to say.
+  if (!doc?.description || doc.guidelines.length === 0) {
+    throw new Error(
+      `${component.name} in ${name} needs a JSDoc with a description and @remarks guidelines (${path.relative(root, component.filePath)}).`,
+    );
+  }
+
+  return {
+    schemaVersion: MANIFEST_SCHEMA_VERSION,
+    name: component.name,
+    slug: kebabCase(component.name),
+    ...doc,
+    props: component.props.map((prop) => ({
+      name: prop.name,
+      type: prop.type,
+      required: !prop.isOptional,
+      ...(prop.description && { description: prop.description }),
+      ...(prop.defaultValue && { defaultValue: prop.defaultValue }),
+    })),
+  };
+});
+
+if (assets.length === 0) {
+  throw new Error(`No brand asset found under ${componentsDirectory}.`);
 }
 
-const manifest: ManifestBrand = {
+const index: ManifestBrandIndex = {
   schemaVersion: MANIFEST_SCHEMA_VERSION,
   version,
   package: name,
-  assets: guides.map((guide) => {
-    const component = components.find((item) => item.name === guide.name);
-
-    return {
-      ...guide,
-      ...(guide.package === name &&
-        component && {
-          props: component.props.map((prop) => ({
-            name: prop.name,
-            type: prop.type,
-            required: !prop.isOptional,
-            ...(prop.description && { description: prop.description }),
-            ...(prop.defaultValue && { defaultValue: prop.defaultValue }),
-          })),
-        }),
-    };
-  }),
+  assets: assets.map((asset) => ({
+    name: asset.name,
+    slug: asset.slug,
+    description: asset.description,
+  })),
 };
 const outputDirectory = path.join(packageDirectory, 'dist/manifest');
 
-fs.mkdirSync(outputDirectory, { recursive: true });
+fs.rmSync(outputDirectory, { recursive: true, force: true });
+fs.mkdirSync(path.join(outputDirectory, 'assets'), { recursive: true });
 fs.writeFileSync(
-  path.join(outputDirectory, 'brand.json'),
-  JSON.stringify(manifest),
+  path.join(outputDirectory, 'index.json'),
+  JSON.stringify(index),
 );
 
-console.log(
-  `brand manifest: ${manifest.assets.length} assets → ${outputDirectory}`,
-);
+for (const asset of assets) {
+  fs.writeFileSync(
+    path.join(outputDirectory, 'assets', `${asset.slug}.json`),
+    JSON.stringify(asset),
+  );
+}
+
+console.log(`brand manifest: ${assets.length} assets → ${outputDirectory}`);

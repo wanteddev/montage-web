@@ -44,8 +44,9 @@ const brand: ManifestBrand = {
   package: '@montage-ui/brand',
   assets: [
     {
+      schemaVersion: 1,
       name: 'LogoWanted',
-      package: '@montage-ui/brand',
+      slug: 'logo-wanted',
       description: 'The full wordmark.',
       guidelines: ['Use it as it is.'],
       examples: ['<LogoWanted />'],
@@ -128,7 +129,10 @@ describe('icon', () => {
       'ERR_MANIFEST_NOT_FOUND',
     );
 
-    install(cwd, '@montage-ui/icon', { 'dist/manifest/icons.json': icons });
+    install(cwd, '@montage-ui/icon', {
+      'dist/manifest/index.json': icons,
+      'dist/manifest/icons.json': { schemaVersion: 1, icons: icons.icons },
+    });
     expect(loadIconManifest(cwd).icons).toHaveLength(5);
   });
 });
@@ -137,7 +141,7 @@ describe('brand', () => {
   it('prints every asset with its props, guidelines and examples', () => {
     const text = renderBrand(brand);
 
-    expect(text).toContain('LogoWanted (@montage-ui/brand)');
+    expect(text).toContain('@montage-ui/brand 4.5.0\n\nLogoWanted');
     expect(text).toContain('width: string | number = 112');
     expect(text).toContain('- Use it as it is.');
     expect(text).toContain('<LogoWanted />');
@@ -159,7 +163,10 @@ describe('brand', () => {
       'ERR_BRAND_PACKAGE_NOT_FOUND',
     );
 
-    install(cwd, '@montage-ui/brand', { 'dist/manifest/brand.json': brand });
+    install(cwd, '@montage-ui/brand', {
+      'dist/manifest/index.json': brand,
+      'dist/manifest/assets/logo-wanted.json': brand.assets[0],
+    });
     install(cwd, '@montage-ui/brand', { 'package.json': { version: '4.5.0' } });
     expect(loadBrandManifest(cwd).assets[0]?.name).toBe('LogoWanted');
   });

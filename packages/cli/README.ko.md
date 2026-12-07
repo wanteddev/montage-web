@@ -64,9 +64,10 @@ montage token atomic.blue radius         # 여러 경로를 한 번에
 montage icon 삭제                        # 뜻으로 아이콘 검색 (한글·영문), import 문 포함
 montage icon bookmark solid              # 모든 단어가 일치해야 함 (solid / outlined로 스타일 지정)
 montage icon --list                      # 전체 아이콘 이름
-montage brand                            # 원티드 로고와 심볼, props와 사용 규칙
+montage brand                            # 원티드 로고, props와 사용 규칙 (심볼만 필요하면 montage icon symbol)
 montage search "bottom sheet"            # 용도로 컴포넌트·훅·유틸리티·색상 역할·아이콘 검색
-montage getting-started                  # 새 프로젝트의 설치와 설정 방법
+montage docs                             # 주제별 가이드 목록
+montage docs getting-started             # 새 프로젝트의 설치와 설정 방법
 montage init [--file <path>...] [--check]
 montage doctor                           # 설치 상태 점검 (아래 참고)
 ```
@@ -116,6 +117,7 @@ fail이 하나라도 있으면 종료 코드 1로 끝납니다. warn은 종료 �
 | `ERR_UNKNOWN_COMPONENT`       | 그 이름의 컴포넌트나 서브 컴포넌트가 없음                           |
 | `ERR_UNKNOWN_UTILITY`         | 그 이름의 훅이나 유틸리티가 없음                                    |
 | `ERR_UNKNOWN_SECTION`         | `--section`에 맞는 제목이 없음. `suggestions`에 제목 목록이 담김    |
+| `ERR_UNKNOWN_DOC`             | 그 주제의 문서가 없음. `suggestions`에 주제 목록이 담김             |
 | `ERR_UNKNOWN_TOKEN`           | 맞는 토큰이나 그룹이 없음. `suggestions`에 가까운 그룹이 담김       |
 | `ERR_ICON_PACKAGE_NOT_FOUND`  | `@montage-ui/icon`이 설치되지 않은 곳에서 `montage icon`을 실행함   |
 | `ERR_BRAND_PACKAGE_NOT_FOUND` | `@montage-ui/brand`가 설치되지 않은 곳에서 `montage brand`를 실행함 |
@@ -137,16 +139,18 @@ fail이 하나라도 있으면 종료 코드 1로 끝납니다. warn은 종료 �
 
 ## 매니페스트
 
-각 패키지는 `dist/manifest`에 매니페스트를 포함합니다. `<package>/manifest/*.json`으로 import할 수도 있습니다.
+각 패키지는 `dist/manifest`에 매니페스트를 포함합니다. `index.json`에 목록이 있고, 상세 내용은 옆의 파일에 있습니다. `<package>/manifest/*.json`으로 import할 수도 있습니다.
 
-| 패키지              | 파일                     | 내용                                   |
-| ------------------- | ------------------------ | -------------------------------------- |
-| `@montage-ui/core`  | `index.json`             | 컴포넌트, 훅, 유틸리티, 토큰 그룹 목록 |
-| `@montage-ui/core`  | `components/<slug>.json` | 컴포넌트 하나의 props와 가이드         |
-| `@montage-ui/core`  | `utilities/<slug>.json`  | 훅 또는 유틸리티 하나의 가이드         |
-| `@montage-ui/core`  | `tokens.json`            | 모든 테마 값                           |
-| `@montage-ui/icon`  | `icons.json`             | 아이콘별 이름, 용도, 키워드, 스타일    |
-| `@montage-ui/brand` | `brand.json`             | 브랜드 마크별 props, 가이드라인, 예제  |
+| 패키지              | 파일                     | 내용                                       |
+| ------------------- | ------------------------ | ------------------------------------------ |
+| `@montage-ui/core`  | `index.json`             | 컴포넌트, 훅, 유틸리티, 토큰 그룹 목록     |
+| `@montage-ui/core`  | `components/<slug>.json` | 컴포넌트 하나의 props와 가이드             |
+| `@montage-ui/core`  | `utilities/<slug>.json`  | 훅 또는 유틸리티 하나의 가이드             |
+| `@montage-ui/core`  | `tokens.json`            | 모든 테마 값                               |
+| `@montage-ui/icon`  | `index.json`             | 아이콘 목록                                |
+| `@montage-ui/icon`  | `icons.json`             | 아이콘별 용도, 키워드, 스타일              |
+| `@montage-ui/brand` | `index.json`             | 브랜드 에셋 목록                           |
+| `@montage-ui/brand` | `assets/<slug>.json`     | 브랜드 에셋 하나의 props, 가이드라인, 예제 |
 
 출처:
 
@@ -155,6 +159,7 @@ fail이 하나라도 있으면 종료 코드 1로 끝납니다. warn은 종료 �
 - 토큰 값: `@montage-ui/theme`
 - 시맨틱 색상 그룹의 용도 설명: 문서 페이지가 렌더링하는 데이터
 - 아이콘 설명: Figma에서 동기화
+- 브랜드 설명과 가이드라인: `@montage-ui/brand` 소스의 JSDoc
 
 타입은 [`src/manifest/types.ts`](./src/manifest/types.ts)에 있습니다.
 

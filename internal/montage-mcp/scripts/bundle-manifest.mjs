@@ -19,22 +19,21 @@ if (!fs.existsSync(indexPath)) {
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf-8'));
 
 /** Icons and brand marks ship in packages of their own, each with its manifest. */
-const readPackageManifest = (name, file) => {
-  const manifestPath = path.join(
-    packagesDirectory,
-    name,
-    'dist/manifest',
-    file,
-  );
+const openPackageManifest = (name) => {
+  const directory = path.join(packagesDirectory, name, 'dist/manifest');
+  const packageIndexPath = path.join(directory, 'index.json');
 
-  if (!fs.existsSync(manifestPath)) {
+  if (!fs.existsSync(packageIndexPath)) {
     throw new Error(
-      `packages/${name}/dist/manifest/${file} is missing. Build @montage-ui/${name} first.`,
+      `packages/${name}/dist/manifest is missing. Build @montage-ui/${name} first.`,
     );
   }
 
-  return read(manifestPath);
+  return { directory, index: read(packageIndexPath) };
 };
+
+const icon = openPackageManifest('icon');
+const brand = openPackageManifest('brand');
 
 const index = read(indexPath);
 const components = Object.fromEntries(
@@ -59,7 +58,15 @@ fs.writeFileSync(
     components,
     utilities,
     tokens: read(path.join(manifestDirectory, 'tokens.json')),
-    icons: readPackageManifest('icon', 'icons.json'),
-    brand: readPackageManifest('brand', 'brand.json'),
+    icons: {
+      ...icon.index,
+      icons: read(path.join(icon.directory, 'icons.json')).icons,
+    },
+    brand: {
+      ...brand.index,
+      assets: brand.index.assets.map(({ slug }) =>
+        read(path.join(brand.directory, 'assets', `${slug}.json`)),
+      ),
+    },
   }),
 );

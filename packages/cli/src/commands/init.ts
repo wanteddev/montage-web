@@ -37,7 +37,7 @@ ${invocation} utility <name>
 ${invocation} token                         # how to use design tokens, and the semantic color roles
 ${invocation} token <path>                  # values under a path, e.g. foreground.neutral
 ${invocation} icon <words>                  # find an icon by meaning, e.g. delete or 삭제, with its import line
-${invocation} brand                         # the Wanted logo and symbol, and the rules for using them
+${invocation} brand                         # the Wanted logo, and the rules for using it
 \`\`\`
 
 Add \`--json\` to any command for structured output. When a command fails in a way its message does not explain, run \`${invocation} doctor\`.
@@ -51,7 +51,7 @@ Rules
 - Props first (\`size\`, \`color\`, \`variant\`), \`sx\` only when no prop covers it.
 - Colors are semantic tokens: \`theme.semantic.*\` inside an \`sx\` callback, or the CSS variable where there is no theme object. No raw hex values. \`${invocation} token\` lists the roles.
 - Icons come from \`@montage-ui/icon\`. Find one with \`${invocation} icon <words>\` before you draw or import another.
-- The Wanted logo and symbol come from \`${invocation} brand\`. Use them as they are.
+- The Wanted logo comes from \`${invocation} brand\`, and the symbol mark alone from \`${invocation} icon symbol\`. Use them as they are.
 - Self-check before you finish: every component and prop you used appears in \`${invocation} component <Name>\` output for this version.
 ${END}`;
 };

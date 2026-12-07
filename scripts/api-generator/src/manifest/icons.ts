@@ -6,7 +6,8 @@ import { readIcons } from '../icons';
 
 import type {
   ManifestIcon,
-  ManifestIcons,
+  ManifestIconDetails,
+  ManifestIconIndex,
 } from '../../../../packages/cli/src/manifest/types';
 import type { IconSource } from '../icons';
 
@@ -58,21 +59,32 @@ if (isEntry) {
   const { name, version } = JSON.parse(
     fs.readFileSync(path.join(packageDirectory, 'package.json'), 'utf-8'),
   ) as { name: string; version: string };
-  const manifest: ManifestIcons = {
+  const icons = readIcons().map(parseIcon);
+  const index: ManifestIconIndex = {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     version,
     package: name,
-    icons: readIcons().map(parseIcon),
+    icons: icons.map((icon) => ({
+      name: icon.name,
+      ...(icon.style && { style: icon.style }),
+    })),
+  };
+  const details: ManifestIconDetails = {
+    schemaVersion: MANIFEST_SCHEMA_VERSION,
+    icons,
   };
   const outputDirectory = path.join(packageDirectory, 'dist/manifest');
 
+  fs.rmSync(outputDirectory, { recursive: true, force: true });
   fs.mkdirSync(outputDirectory, { recursive: true });
   fs.writeFileSync(
+    path.join(outputDirectory, 'index.json'),
+    JSON.stringify(index),
+  );
+  fs.writeFileSync(
     path.join(outputDirectory, 'icons.json'),
-    JSON.stringify(manifest),
+    JSON.stringify(details),
   );
 
-  console.log(
-    `icon manifest: ${manifest.icons.length} icons → ${outputDirectory}`,
-  );
+  console.log(`icon manifest: ${icons.length} icons → ${outputDirectory}`);
 }

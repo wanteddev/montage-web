@@ -64,9 +64,10 @@ montage token atomic.blue radius         # several paths at once
 montage icon delete                      # find an icon by meaning (Korean or English), with its import line
 montage icon bookmark solid              # all words must match (solid / outlined filter by style)
 montage icon --list                      # every icon name
-montage brand                            # the Wanted logo and symbol, with props and usage rules
+montage brand                            # the Wanted logo, with props and usage rules (symbol only: montage icon symbol)
 montage search "bottom sheet"            # find a component, hook, utility, color role or icon by need
-montage getting-started                  # install and setup steps for a new project
+montage docs                             # guides by topic
+montage docs getting-started             # install and setup steps for a new project
 montage init [--file <path>...] [--check]
 montage doctor                           # check the install (see below)
 ```
@@ -116,6 +117,7 @@ Error codes are never renamed or reused.
 | `ERR_UNKNOWN_COMPONENT`       | No component or sub-component has that name                        |
 | `ERR_UNKNOWN_UTILITY`         | No hook or utility has that name                                   |
 | `ERR_UNKNOWN_SECTION`         | `--section` matched no title. `suggestions` lists the titles       |
+| `ERR_UNKNOWN_DOC`             | No doc has that topic. `suggestions` lists the topics              |
 | `ERR_UNKNOWN_TOKEN`           | No token or token group matches. `suggestions` lists close groups  |
 | `ERR_ICON_PACKAGE_NOT_FOUND`  | `montage icon` ran where `@montage-ui/icon` is not installed       |
 | `ERR_BRAND_PACKAGE_NOT_FOUND` | `montage brand` ran where `@montage-ui/brand` is not installed     |
@@ -137,7 +139,7 @@ A detached process sends it, so the command does not wait for it. Set `MONTAGE_T
 
 ## The manifest
 
-Each package ships its manifest under `dist/manifest`. The files are also importable as `<package>/manifest/*.json`.
+Each package ships its manifest under `dist/manifest`. `index.json` lists what the package has, and the files beside it hold the details. The files are also importable as `<package>/manifest/*.json`.
 
 | Package             | File                     | Contents                                              |
 | ------------------- | ------------------------ | ----------------------------------------------------- |
@@ -145,8 +147,10 @@ Each package ships its manifest under `dist/manifest`. The files are also import
 | `@montage-ui/core`  | `components/<slug>.json` | Props and guide of one component                      |
 | `@montage-ui/core`  | `utilities/<slug>.json`  | Guide of one hook or utility                          |
 | `@montage-ui/core`  | `tokens.json`            | Every theme value                                     |
-| `@montage-ui/icon`  | `icons.json`             | Name, usage, keywords and drawing style of every icon |
-| `@montage-ui/brand` | `brand.json`             | Props, guidelines and examples of each brand mark     |
+| `@montage-ui/icon`  | `index.json`             | List of icons                                         |
+| `@montage-ui/icon`  | `icons.json`             | Usage, keywords and drawing style of every icon       |
+| `@montage-ui/brand` | `index.json`             | List of brand assets                                  |
+| `@montage-ui/brand` | `assets/<slug>.json`     | Props, guidelines and examples of one brand asset     |
 
 Sources:
 
@@ -155,6 +159,7 @@ Sources:
 - Token values: `@montage-ui/theme`
 - Usage text of semantic color groups: the data the docs page renders
 - Icon descriptions: synced from Figma
+- Brand descriptions and guidelines: JSDoc in the `@montage-ui/brand` source
 
 The types are in [`src/manifest/types.ts`](./src/manifest/types.ts).
 

@@ -643,7 +643,7 @@ export default function DemoPage() {
         content: [
           {
             type: 'text',
-            text: `These are official Wanted brand marks. Use them whenever the Wanted logo is needed, and prefer them over importing or recreating any other Wanted logo SVG.\n\n${renderBrand(brandManifest)}`,
+            text: `These are official Wanted brand marks. Use them whenever the Wanted logo is needed, and prefer them over importing or recreating any other Wanted logo SVG.\n\n${renderBrand(brandManifest)}\n\nThe symbol mark alone is an icon: use the \`search_icons\` tool with "symbol".`,
           },
         ],
       };

@@ -8,7 +8,11 @@ import { MANIFEST_SCHEMA_VERSION } from './types';
 import type { ErrorCode } from '../errors';
 import type {
   ManifestBrand,
+  ManifestBrandAsset,
+  ManifestBrandIndex,
   ManifestComponent,
+  ManifestIconDetails,
+  ManifestIconIndex,
   ManifestIcons,
   ManifestIndex,
   ManifestTokens,
@@ -19,13 +23,21 @@ const CORE_PACKAGE = '@montage-ui/core';
 const ICON_PACKAGE = '@montage-ui/icon';
 const BRAND_PACKAGE = '@montage-ui/brand';
 
+/** Where each doc topic is read from, relative to the installed core. */
+const DOC_FILES = {
+  // The README core is published with holds the install and setup steps.
+  'getting-started': 'README.md',
+} as const;
+
+export type DocTopic = keyof typeof DOC_FILES;
+
 export type Manifest = {
   index: ManifestIndex;
   readComponent: (slug: string) => ManifestComponent;
   readUtility: (slug: string) => ManifestUtility;
   readTokens: () => ManifestTokens;
-  /** The README core is published with: install and setup steps. */
-  readGettingStarted: () => string | undefined;
+  /** A guide read whole, by topic; absent when the installed core does not ship it. */
+  readDoc: (topic: DocTopic) => string | undefined;
 };
 
 const readJson = <T>(filePath: string): T =>
@@ -107,28 +119,31 @@ export const loadManifest = (cwd: string): Manifest => {
       ),
     readTokens: () =>
       readJson<ManifestTokens>(path.join(manifestDirectory, 'tokens.json')),
-    readGettingStarted: () => {
-      const readmePath = path.join(path.dirname(corePackagePath), 'README.md');
+    readDoc: (topic) => {
+      const docPath = path.join(
+        path.dirname(corePackagePath),
+        DOC_FILES[topic],
+      );
 
-      return fs.existsSync(readmePath)
-        ? fs.readFileSync(readmePath, 'utf-8')
+      return fs.existsSync(docPath)
+        ? fs.readFileSync(docPath, 'utf-8')
         : undefined;
     },
   };
 };
 
 /**
- * Loads the manifest a package other than core ships. Icons and brand assets
- * are packages of their own, so a project can have core without them.
+ * Opens the manifest a package other than core ships and returns its index
+ * with the directory the detail files sit in. Icons and brand assets are
+ * packages of their own, so a project can have core without them.
  */
-const loadPackageManifest = <
+const openPackageManifest = <
   T extends { schemaVersion: number; version: string },
 >(
   cwd: string,
   packageName: string,
-  file: string,
   notFound: ErrorCode,
-): T => {
+) => {
   const packagePath = findPackage(cwd, packageName);
 
   if (!packagePath) {
@@ -138,13 +153,10 @@ const loadPackageManifest = <
     );
   }
 
-  const manifestPath = path.join(
-    path.dirname(packagePath),
-    'dist/manifest',
-    file,
-  );
+  const directory = path.join(path.dirname(packagePath), 'dist/manifest');
+  const indexPath = path.join(directory, 'index.json');
 
-  if (!fs.existsSync(manifestPath)) {
+  if (!fs.existsSync(indexPath)) {
     const { version } = readJson<{ version: string }>(packagePath);
 
     throw new CliError(
@@ -153,30 +165,45 @@ const loadPackageManifest = <
     );
   }
 
-  const manifest = readJson<T>(manifestPath);
+  const index = readJson<T>(indexPath);
 
-  if (manifest.schemaVersion > MANIFEST_SCHEMA_VERSION) {
+  if (index.schemaVersion > MANIFEST_SCHEMA_VERSION) {
     throw new CliError(
       'ERR_MANIFEST_NOT_FOUND',
-      `${packageName}@${manifest.version} ships manifest schema ${manifest.schemaVersion}, newer than this CLI understands. Upgrade @montage-ui/cli.`,
+      `${packageName}@${index.version} ships manifest schema ${index.schemaVersion}, newer than this CLI understands. Upgrade @montage-ui/cli.`,
     );
   }
 
-  return manifest;
+  return { index, directory };
 };
 
-export const loadIconManifest = (cwd: string) =>
-  loadPackageManifest<ManifestIcons>(
+export const loadIconManifest = (cwd: string): ManifestIcons => {
+  const { index, directory } = openPackageManifest<ManifestIconIndex>(
     cwd,
     ICON_PACKAGE,
-    'icons.json',
     'ERR_ICON_PACKAGE_NOT_FOUND',
   );
 
-export const loadBrandManifest = (cwd: string) =>
-  loadPackageManifest<ManifestBrand>(
+  return {
+    ...index,
+    icons: readJson<ManifestIconDetails>(path.join(directory, 'icons.json'))
+      .icons,
+  };
+};
+
+export const loadBrandManifest = (cwd: string): ManifestBrand => {
+  const { index, directory } = openPackageManifest<ManifestBrandIndex>(
     cwd,
     BRAND_PACKAGE,
-    'brand.json',
     'ERR_BRAND_PACKAGE_NOT_FOUND',
   );
+
+  return {
+    ...index,
+    assets: index.assets.map(({ slug }) =>
+      readJson<ManifestBrandAsset>(
+        path.join(directory, 'assets', `${slug}.json`),
+      ),
+    ),
+  };
+};

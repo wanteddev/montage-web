@@ -3,14 +3,13 @@ import type { ManifestBrand, ManifestBrandAsset } from '../manifest/types';
 
 const renderAsset = (asset: ManifestBrandAsset) =>
   [
-    `${asset.name} (${asset.package})`,
+    asset.name,
     asset.description,
-    asset.props &&
-      asset.props.length > 0 &&
+    asset.props.length > 0 &&
       `Props\n${asset.props
         .map(
           (prop) =>
-            `  ${prop.name}${prop.required ? ' (required)' : ''}: ${prop.type}${prop.defaultValue ? ` = ${prop.defaultValue}` : ''}`,
+            `  ${prop.name}${prop.required ? ' (required)' : ''}: ${prop.type}${prop.defaultValue ? ` = ${prop.defaultValue}` : ''}${prop.description ? ` — ${prop.description}` : ''}`,
         )
         .join('\n')}`,
     `Guidelines\n${asset.guidelines.map((line) => `  - ${line}`).join('\n')}`,
@@ -21,7 +20,7 @@ const renderAsset = (asset: ManifestBrandAsset) =>
 
 /** Every brand asset in full: there are few, and each comes with rules that must be read. */
 export const renderBrand = (manifest: ManifestBrand) =>
-  `${manifest.package} ${manifest.version} — official Wanted brand marks\n\n${manifest.assets
+  `${manifest.package} ${manifest.version}\n\n${manifest.assets
     .map(renderAsset)
     .join('\n\n---\n\n')}`;
 

@@ -44,8 +44,8 @@ Ask before adding a dependency to a project the user did not ask you to set up.
 <run> token                                   # how to use tokens, and the semantic color roles
 <run> token <path>                            # values under a path, e.g. foreground.neutral
 <run> icon <words>                            # an icon by meaning, Korean or English, with its import line
-<run> brand                                   # the Wanted logo and symbol, with the rules for using them
-<run> getting-started                         # install and setup steps for a new project
+<run> brand                                   # the Wanted logo, with the rules for using it
+<run> docs getting-started                    # install and setup steps for a new project
 <run> doctor                                  # check the install when something does not work
 ```
 
@@ -69,5 +69,5 @@ For any other failure, run `<run> doctor`. It checks versions, the manifest, the
 - Props first (`size`, `color`, `variant`), `sx` only when no prop covers it.
 - Colors are semantic tokens: `theme.semantic.*` inside an `sx` callback, or the CSS variable where there is no theme object. No raw hex values.
 - Icons come from `@montage-ui/icon`. Find one with `<run> icon <words>` before you draw or import another.
-- The Wanted logo and symbol come from `<run> brand`. Use them as they are: no recoloring, redrawing or cropping.
+- The Wanted logo comes from `<run> brand`, and the symbol mark alone from `<run> icon symbol`. Use them as they are: no recoloring, redrawing or cropping.
 - Before you finish, check that every component and prop you used appears in `<run> component <Name>` output for this project.
