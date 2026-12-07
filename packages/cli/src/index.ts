@@ -1,0 +1,27 @@
+/**
+ * Programmatic API. The CLI and the MCP server answer through these same
+ * functions, so both give one reference.
+ */
+export {
+  getComponents,
+  listComponents,
+  renderComponent,
+  renderComponentList,
+} from './commands/component';
+export { renderAgentDocs } from './commands/init';
+export {
+  getUtility,
+  listUtilities,
+  renderUtility,
+  renderUtilityList,
+} from './commands/utility';
+export { CliError } from './errors';
+export { loadManifest } from './manifest/load';
+export { searchComponents } from './manifest/search';
+export { MANIFEST_SCHEMA_VERSION } from './manifest/types';
+
+export type { ComponentAnswer, Detail } from './commands/component';
+export type { ErrorCode } from './errors';
+export type { Manifest } from './manifest/load';
+export type { SearchResult } from './manifest/search';
+export type * from './manifest/types';
