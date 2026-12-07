@@ -34,6 +34,17 @@ The skill contains no component docs and no version. It covers three things:
 
 1. Follow the Montage block in `AGENTS.md` / `CLAUDE.md` when the project has one.
 2. Otherwise pick the command for the project's package manager (`pnpm exec montage`, `yarn montage`, `npx @montage-ui/cli`) and run `init` once to write the block.
-3. Look up components, hooks, utilities, tokens, icons and brand marks with the CLI before using them.
+3. Look up components, hooks, utilities, tokens, icons, brand marks, placeholder layouts and guides with the CLI before using them.
 
 > **Note:** The skill never runs `npx montage`. `montage` on the npm registry is a different package.
+
+## Editing the skill
+
+The command list and the rules in `SKILL.md` are generated from `packages/cli/src/agent-text.ts`, the same text `montage init` writes. Edit that file, then run:
+
+```sh
+pnpm --filter @montage-ui/cli build
+pnpm --filter @montage-ui/cli run sync:skill
+```
+
+A unit test in `packages/cli` fails while the two differ. The rest of `SKILL.md` is edited by hand.
