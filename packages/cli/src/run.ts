@@ -54,7 +54,12 @@ import {
   loadManifest,
 } from './manifest/load';
 import { searchComponents } from './manifest/search';
-import { CLI_BIN, commandFormat, resolveInvocation } from './runner';
+import {
+  CLI_BIN,
+  commandFormat,
+  resolveInvocation,
+  withCommandFormat,
+} from './runner';
 
 import type { Detail } from './commands/component';
 import type { CommandFormat } from './runner';
@@ -144,12 +149,31 @@ const refuseNamesWithList = ({ values, args }: Context, name: string) => {
   }
 };
 
-/** Docs are written with the bare bin; the reader gets the form that runs in this project. */
-const withInvocation = (text: string, command: CommandFormat) =>
-  text.replace(
-    new RegExp(`\`${CLI_BIN} ([^\`]*)\``, 'g'),
-    (_, rest: string) => `\`${command(rest)}\``,
-  );
+/**
+ * What to try after a search that found nothing. A long or natural-language
+ * query fails on words that are in no name or keyword, so the way out is
+ * fewer words, the English name, or the list of what exists.
+ */
+const renderNoMatch = (
+  query: string,
+  manifest: ReturnType<typeof loadManifest>,
+  command: CommandFormat,
+) => {
+  const categories = Array.from(
+    new Set(
+      manifest.index.components.flatMap((entry) =>
+        entry.category ? [entry.category] : [],
+      ),
+    ),
+  ).sort();
+
+  return [
+    `No match for "${query}".`,
+    '- Search with one or two words, or the English name of the pattern (dropdown, dialog, tooltip).',
+    `- Browse by category: ${command('component --list --category <name>')} (${categories.join(', ')})`,
+    `- List everything: ${command('component --list')}`,
+  ].join('\n');
+};
 
 const COMMANDS: Array<Command> = [
   {
@@ -402,7 +426,7 @@ const COMMANDS: Array<Command> = [
         );
       }
 
-      const shown = withInvocation(text, command);
+      const shown = withCommandFormat(text, command);
 
       return {
         type: 'docs',
@@ -447,7 +471,7 @@ const COMMANDS: Array<Command> = [
         data: { results },
         text:
           results.length === 0
-            ? `No match. List everything with: ${command('component --list')}`
+            ? renderNoMatch(query, manifest, command)
             : results
                 .map(
                   (result) =>

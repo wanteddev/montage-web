@@ -8,6 +8,18 @@ description: sx and style files, conditional styles, colors, opacity, shadows, a
 
 Use the props a component has (`size`, `color`, `variant`) before `sx`. Use `sx` when no prop covers it. Do not replace a prop with custom styles.
 
+```tsx
+// Use the props.
+<FlexBox flexDirection="column" gap="12px" alignItems="center">
+  <Typography>Content</Typography>
+</FlexBox>
+
+// Avoid: the same thing written as custom styles.
+<FlexBox sx={{ flexDirection: 'column', gap: '12px', alignItems: 'center' }}>
+  <Typography>Content</Typography>
+</FlexBox>
+```
+
 ## Where styles go
 
 | Length          | Place                         |

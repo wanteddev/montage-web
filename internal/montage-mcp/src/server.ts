@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   CliError,
+  RULES_DOC,
   TOKEN_USAGE,
   brandSearchResults,
   dummySearchResults,
@@ -11,6 +12,7 @@ import {
   listComponents,
   listTokenGroups,
   listUtilities,
+  renderAgentRules,
   renderBrand,
   renderComponent,
   renderComponentList,
@@ -22,6 +24,7 @@ import {
   renderUtilityList,
   searchComponents,
   searchIcons,
+  withCommandFormat,
 } from '@montage-ui/cli';
 import * as z from 'zod';
 
@@ -62,7 +65,25 @@ const TOOL_OF: Record<string, string> = {
   search: 'search_components',
   brand: 'list_brand_assets',
   dummy: 'list_dummy_components',
+  docs: 'get_guide',
 };
+
+/**
+ * The coding guidelines, from the guides the CLI also prints: the rules, then
+ * the styling and layout guides in full. One text for both readers, so what
+ * an agent is told does not depend on how it reaches Montage.
+ */
+const renderGuidelines = () =>
+  [
+    'When writing code that uses Montage ui, follow these rules:',
+    renderAgentRules(manifest.readDoc(RULES_DOC) ?? '', toolHint),
+    ...['styling', 'layout'].map((topic) =>
+      withCommandFormat(manifest.readDoc(topic) ?? '', toolHint),
+    ),
+    'When implementing a Figma design, also read the `figma` guide with the get_guide tool.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 
 /** The CLI's flags, as the inputs of the tool that takes the same choices. */
 const toToolInputs = (text: string) =>
@@ -220,117 +241,7 @@ ${renderComponentList(listComponents(manifest))}`,
         content: [
           {
             type: 'text',
-            text: `When writing code that uses Montage ui, follow these guidelines:
-
-## Form
-
-When using form-related components (e.g., Checkbox, RadioGroup, TextField, Select, Switch, etc.), you should:
-
-1. **Always look up the usage** of the component using the \`get_component\` tool before implementing
-2. **Strongly consider using them with the Form component** for better form state management, validation, and accessibility
-3. Form components provide built-in support for labels, error messages, and form control states
-
-
-## Styling
-
-**If you need custom style, create a style.ts file and import that.**
-**If your custom style is very short (about 1-3 lines), you may write it inline instead.**
-
-for example
-\`\`\`tsx
-import { wrapperStyle } from './style';
-
-<Box sx={wrapperStyle} />
-\`\`\`
-
-\`\`\`tsx
-<Box sx={theme => ({
-  padding: '20px',
-	backgroundColor: theme.semantic.background.neutral.primary,
-})} />
-\`\`\`
-
-You can import \`css\` , \`Theme\` from \`@montage-ui/core\`
-
-For example
-
-\`\`\`ts
-// style.ts
-import { css } from '@montage-ui/core';
-
-import type { Theme } from '@montage-ui/core';
-
-export const wrapperStyle = css\`
-  padding: 20px;
-\`;
-
-// use design system theme
-export const buttonStyle = (theme: Theme) => css\`
-  color: \${theme.semantic.foreground.neutral.primary};
-\`;
-\`\`\`
-
-
-// Note: You don't need to explicitly pass the theme to the style function when using the \`sx\` prop. The theme is automatically provided by the system.
-
-\`\`\`tsx
-<Button sx={buttonStyle} /> // this is sufficient; you don't have to call buttonStyle(theme)
-\`\`\`
-
-
-Conditional styling
-
-\`\`\`tsx
-import { buttonStyle } from './style';
-
-<Button sx={buttonStyle(true)} />
-
-// style.ts
-import { css } from '@montage-ui/core';
-
-import type { Theme } from '@montage-ui/core';
-
-export const buttonStyle = (flag: boolean) => (theme: Theme) => css\`
-  color: \${flag ? theme.semantic.foreground.neutral.primary : theme.semantic.foreground.neutral.quaternary};
-\`;
-\`\`\`
-
-**Prefer using component props over custom styles whenever possible.**
-
-When a component provides props to control layout, spacing, or appearance, use them instead of writing custom Style.
-
-\`\`\`tsx
-// ✅ Good - using component props
-<FlexBox flexDirection="column" gap="12px" alignItems="center">
-  <Typography>Content</Typography>
-</FlexBox>
-
-// ❌ Avoid - using custom styles when props are available
-<FlexBox sx={{ flexDirection: 'column', gap: '12px', alignItems: 'center' }}>
-  <Typography>Content</Typography>
-</FlexBox>
-\`\`\`
-
-## Theme
-
-- Prefer design tokens over hard-coded values. For example, use \`theme.semantic.foreground.neutral.primary\` instead of \`#171717\`. Use the \`list_tokens\` tool to find the design token you need.
-- Prefer using semantic theme colors. If not possible, use atomic colors as a fallback.
-- When opacity needs to be applied, import and use the \`addOpacity\` utility from \`@montage-ui/core\`.
-- Do not use spacing tokens.
-
-## Authoring & Using Components
-
-- Prefer re-using a component from Montage ui when possible over writing a new component.
-- Prefer using existing props for a component for styling instead of adding styling to a component
-- Prefer using icons from Montage ui instead of creating new icons. Use the \`search_icons\` tool to find the icon you need.
-- When using a component from Montage ui, make sure to follow the component's usage and accessibility guidelines
-
-## Coding guidelines
-
-The following list of coding guidelines must be followed:
-
-- Use the sx prop for styling components.
-- Use the Box component for styling components.`,
+            text: renderGuidelines(),
           },
         ],
       };
@@ -605,6 +516,32 @@ import { IconBlankColor } from '@montage-ui/icon';
           ],
         };
       }
+    },
+  );
+
+  server.registerTool(
+    'get_guide',
+    {
+      description: `Read one guide in full, by topic: ${manifest.docs
+        .map((doc) => `"${doc.name}" (${doc.description})`)
+        .join(', ')}.`,
+      inputSchema: z.object({
+        topic: z.string().describe('The topic of the guide'),
+      }),
+    },
+    async ({ topic }) => {
+      const text = manifest.readDoc(topic);
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: text
+              ? withCommandFormat(text, toolHint)
+              : `There is no guide "${topic}". Topics: ${manifest.docs.map((doc) => doc.name).join(', ')}.`,
+          },
+        ],
+      };
     },
   );
 

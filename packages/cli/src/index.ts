@@ -35,6 +35,7 @@ export {
   renderUtility,
   renderUtilityList,
 } from './commands/utility';
+export { RULES_DOC, renderAgentRules } from './agent-text';
 export { CliError } from './errors';
 export {
   loadBrandManifest,
@@ -50,5 +51,7 @@ export type { IconMatch } from './commands/icon';
 export type { ErrorCode } from './errors';
 export type { Manifest } from './manifest/load';
 export type { SearchResult } from './manifest/search';
+export { withCommandFormat } from './runner';
+
 export type { CommandFormat } from './runner';
 export type * from './manifest/types';

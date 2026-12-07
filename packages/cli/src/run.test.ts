@@ -128,7 +128,8 @@ describe('execute', () => {
     ]);
 
     expect(() => JSON.parse(result.stdout)).toThrow();
-    expect(result.stdout).toContain('No match');
+    expect(result.stdout).toContain('No match for "--json"');
+    expect(result.stdout).toContain('component --list --category <name>');
   });
 
   it('reports a broken manifest as a fault of its own, not of the usage', async () => {

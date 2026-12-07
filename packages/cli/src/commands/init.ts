@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { name as CLI_PACKAGE } from '../../package.json';
-import { renderAgentCommands, renderAgentRules } from '../agent-text';
+import {
+  RULES_DOC,
+  renderAgentCommands,
+  renderAgentRules,
+} from '../agent-text';
 import { CliError } from '../errors';
 import { ancestors, commandFormat } from '../runner';
 
@@ -31,6 +35,9 @@ export const renderAgentDocs = (
 ) => {
   const { version, components } = manifest.index;
   const command = commandFormat(invocation);
+  // A core from before the rules guide shipped has none to quote.
+  const rulesDoc = manifest.readDoc(RULES_DOC);
+  const rules = rulesDoc && renderAgentRules(rulesDoc, command);
 
   return `<!-- MONTAGE:START ${version} — managed by \`montage init\`, edits inside are overwritten -->
 ## Montage (@montage-ui/core ${version})
@@ -45,10 +52,7 @@ Add \`--json\` to any command for structured output. When a command fails in a w
 
 The CLI needs a signed-in company account. If a command fails with \`ERR_LOGIN_REQUIRED\`, stop and ask the user to run \`${invocation} login\`, then continue once they have.
 
-Rules
-
-${renderAgentRules(command)}
-${END}`;
+${rules ? `Rules\n\n${rules}\n` : ''}${END}`;
 };
 
 export type InitResult = {

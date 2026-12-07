@@ -93,16 +93,18 @@ MCP 서버의 묶기는 `internal/montage-mcp/scripts/bundle-manifest.mjs`가 �
 
 ## 매니페스트에 들어가는 내용 수정하기
 
-| 바꾸려는 내용                          | 수정할 곳                                                              |
-| -------------------------------------- | ---------------------------------------------------------------------- |
-| 컴포넌트 props와 설명                  | `packages/core/src/components/<slug>/types.ts`                         |
-| 컴포넌트 가이드와 예제                 | `docs/data/components/<category>/<slug>/web.mdx`                       |
-| 훅·유틸리티 가이드                     | `docs/data/utilities/web-utilities/<slug>.mdx`                         |
-| 시맨틱 색상 그룹의 용도 설명           | `docs/data/foundations/semantic-colors.json`                           |
-| 아이콘 설명, 키워드, 스타일            | Figma (아이콘 동기화가 소스의 JSDoc을 덮어씀)                          |
-| 브랜드 에셋 설명과 사용 규칙           | `packages/brand/src/components/<slug>/index.tsx`의 JSDoc               |
-| 더미 컴포넌트 설명과 사용 규칙         | `packages/dummy/src/components/<slug>/index.tsx`의 JSDoc               |
-| `montage docs <topic>`으로 읽는 가이드 | `docs/data/agent-guides/<topic>.md` (frontmatter의 `description` 필수) |
+| 바꾸려는 내용                                                | 수정할 곳                                                                               |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| 컴포넌트 props와 설명                                        | `packages/core/src/components/<slug>/types.ts`                                          |
+| 컴포넌트 가이드와 예제                                       | `docs/data/components/<category>/<slug>/web.mdx`                                        |
+| 컴포넌트 검색 키워드                                         | `docs/data/components/<category>/<slug>/web.mdx` frontmatter의 `keywords` (쉼표로 구분) |
+| 훅·유틸리티 가이드                                           | `docs/data/utilities/web-utilities/<slug>.mdx`                                          |
+| 시맨틱 색상 그룹의 용도 설명                                 | `docs/data/foundations/semantic-colors.json`                                            |
+| 아이콘 설명, 키워드, 스타일                                  | Figma (아이콘 동기화가 소스의 JSDoc을 덮어씀)                                           |
+| 브랜드 에셋 설명과 사용 규칙                                 | `packages/brand/src/components/<slug>/index.tsx`의 JSDoc                                |
+| 더미 컴포넌트 설명과 사용 규칙                               | `packages/dummy/src/components/<slug>/index.tsx`의 JSDoc                                |
+| `montage docs <topic>`으로 읽는 가이드                       | `docs/data/agent-guides/<topic>.md` (frontmatter의 `description` 필수)                  |
+| 에이전트 문서, 플러그인 스킬, MCP 가이드라인에 들어가는 규칙 | `docs/data/agent-guides/rules.md` (`- `로 시작하는 줄 하나가 규칙 하나)                 |
 
 ### 브랜드·더미 컴포넌트의 JSDoc 형식
 

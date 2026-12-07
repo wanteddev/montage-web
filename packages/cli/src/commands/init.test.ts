@@ -37,6 +37,10 @@ describe('init', () => {
       'npx @montage-ui/cli component --list',
     );
     expect(read(cwd, 'AGENTS.md')).not.toMatch(/npx montage/);
+    // The rules come from the installed core's guide, written for this project.
+    expect(read(cwd, 'AGENTS.md')).toContain(
+      '- Read `npx @montage-ui/cli component <Name>` before you use a component.',
+    );
   });
 
   it('replaces only its own block and keeps the rest of the file', () => {
