@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.5.0-alpha.1](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.0...v4.5.0-alpha.1) (2026-12-07)
+
+### Features
+
+- **cli:** 에이전트 검색용 컴포넌트별 키워드 추가 ([#747](https://github.com/wanteddev/montage-web/issues/747)) ([57e41e9](https://github.com/wanteddev/montage-web/commit/57e41e97343937e58e455c0090edb57a6e0f6b9e))
+
 # [4.5.0-alpha.0](https://github.com/wanteddev/montage-web/compare/v4.4.0...v4.5.0-alpha.0) (2026-12-07)
 
 **Note:** Version bump only for package @montage-ui/nextjs

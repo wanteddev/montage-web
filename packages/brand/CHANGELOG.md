@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.5.0-alpha.1](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.0...v4.5.0-alpha.1) (2026-12-07)
+
+### Features
+
+- **cli:** 실행 방법 감지와 아이콘·브랜드·더미·가이드 조회, doctor, montage 플러그인 추가 ([#746](https://github.com/wanteddev/montage-web/issues/746)) ([ccc4474](https://github.com/wanteddev/montage-web/commit/ccc4474555036f4cfe5b452cdb20efa8f38428ab))
+
 # [4.5.0-alpha.0](https://github.com/wanteddev/montage-web/compare/v4.4.0...v4.5.0-alpha.0) (2026-12-07)
 
 **Note:** Version bump only for package @montage-ui/brand
