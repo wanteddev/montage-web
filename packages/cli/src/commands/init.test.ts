@@ -23,13 +23,29 @@ describe('init', () => {
     ]);
   });
 
+  it('writes commands with the invocation it is given, never the bare bin behind npx', () => {
+    const cwd = createProject();
+    const manifest = loadManifest(cwd);
+
+    init(manifest, cwd, { invocation: 'pnpm exec montage' });
+    expect(read(cwd, 'AGENTS.md')).toContain(
+      'pnpm exec montage component --list',
+    );
+
+    init(manifest, cwd, {});
+    expect(read(cwd, 'AGENTS.md')).toContain(
+      'npx @montage-ui/cli component --list',
+    );
+    expect(read(cwd, 'AGENTS.md')).not.toMatch(/npx montage/);
+  });
+
   it('replaces only its own block and keeps the rest of the file', () => {
     const cwd = createProject();
     const manifest = loadManifest(cwd);
 
     fs.writeFileSync(
       path.join(cwd, 'AGENTS.md'),
-      '# Project\n\n<!-- MONTAGE:START 3.0.0 -->\nold\n<!-- MONTAGE:END -->\n\n## After\n',
+      '# Project\n\n<!-- MONTAGE:START 3.0.0 -->\nPREVIOUS BLOCK\n<!-- MONTAGE:END -->\n\n## After\n',
     );
 
     expect(init(manifest, cwd, {})[0]?.status).toBe('updated');
@@ -40,7 +56,7 @@ describe('init', () => {
       true,
     );
     expect(content.endsWith('<!-- MONTAGE:END -->\n\n## After\n')).toBe(true);
-    expect(content).not.toContain('old');
+    expect(content).not.toContain('PREVIOUS BLOCK');
   });
 
   it.each([
@@ -92,6 +108,47 @@ describe('init', () => {
     expect(
       init(loadManifest(importing), importing, {}).map((item) => item.file),
     ).toEqual(['AGENTS.md']);
+  });
+
+  it('gives CLAUDE.md a copy when one sits above, since Claude Code then skips AGENTS.md', () => {
+    const root = createProject();
+    const cwd = path.join(root, 'apps/web');
+
+    fs.mkdirSync(path.join(root, '.git'));
+    fs.mkdirSync(cwd, { recursive: true });
+    fs.writeFileSync(path.join(root, 'CLAUDE.md'), '# Root\n');
+
+    expect(init(loadManifest(cwd), cwd, {}).map((item) => item.file)).toEqual([
+      'AGENTS.md',
+      'CLAUDE.md',
+    ]);
+    expect(init(loadManifest(root), root, {}).map((item) => item.file)).toEqual(
+      ['AGENTS.md', 'CLAUDE.md'],
+    );
+  });
+
+  it('refreshes the block a folder above already has instead of adding one', () => {
+    const root = createProject();
+    const cwd = path.join(root, 'apps/web');
+
+    fs.mkdirSync(path.join(root, '.git'));
+    fs.mkdirSync(cwd, { recursive: true });
+    init(loadManifest(root), root, {});
+
+    expect(init(loadManifest(cwd), cwd, { check: true })).toEqual([
+      { file: path.join('..', '..', 'AGENTS.md'), status: 'unchanged' },
+    ]);
+
+    fs.writeFileSync(
+      path.join(root, 'AGENTS.md'),
+      '<!-- MONTAGE:START 3.0.0 -->\nPREVIOUS BLOCK\n<!-- MONTAGE:END -->\n',
+    );
+
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: path.join('..', '..', 'AGENTS.md'), status: 'updated' },
+    ]);
+    expect(fs.existsSync(path.join(cwd, 'AGENTS.md'))).toBe(false);
+    expect(read(root, 'AGENTS.md')).not.toContain('PREVIOUS BLOCK');
   });
 
   it('with check, fails on a stale file and writes nothing', () => {

@@ -7,7 +7,29 @@ import type { LogoWantedProps } from './types';
 import type { DefaultComponentPropsInternal } from '@montage-ui/engine';
 
 /**
- * @description Wanted brand logo rendered as the "[x] wanted" wordmark
+ * The full "[symbol] wanted" wordmark, symbol and text together, drawn as an
+ * inline SVG with the official brand gradient. Use it for a GNB, footer, splash
+ * or marketing surface.
+ *
+ * @remarks
+ * - Use it as it is. Do not recolor, restyle, redraw or crop it.
+ * - Keep the default 112:32 aspect ratio when you resize it.
+ * - Pass `aria-label` (e.g. "Wanted Logo") when the logo is the only content of
+ *   an interactive or landmark element.
+ * - For the symbol mark alone, use `IconSymbol` from `@montage-ui/icon`. Do not
+ *   crop this logo to get it.
+ *
+ * @example
+ * ```tsx
+ * import { LogoWanted } from '@montage-ui/brand';
+ *
+ * <LogoWanted aria-label="Wanted Logo" />
+ * ```
+ *
+ * @example
+ * ```tsx
+ * <LogoWanted width={168} height={48} aria-label="Wanted Logo" />
+ * ```
  */
 const LogoWanted = forwardRef<
   SVGSVGElement,

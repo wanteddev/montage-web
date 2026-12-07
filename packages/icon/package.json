@@ -11,6 +11,7 @@
   "module": "./dist/index.mjs",
   "exports": {
     "./package.json": "./package.json",
+    "./manifest/*.json": "./dist/manifest/*.json",
     ".": {
       "import": {
         "types": "./dist/index.d.mts",
@@ -34,7 +35,7 @@
     "directory": "packages/icon"
   },
   "scripts": {
-    "build": "tsc --noEmit && tsdown",
+    "build": "tsc --noEmit && tsdown && pnpm --filter @montage-ui/api-generator run build:icon-manifest",
     "watch": "tsdown --watch"
   },
   "devDependencies": {
@@ -52,6 +53,17 @@
   "peerDependenciesMeta": {
     "@types/react": {
       "optional": true
+    }
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "inputs": [
+          "default",
+          "^default",
+          "{workspaceRoot}/scripts/api-generator/src/**/*"
+        ]
+      }
     }
   }
 }

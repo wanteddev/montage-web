@@ -4,8 +4,10 @@ import {
   findUtility,
   suggestComponents,
 } from '../manifest/search';
+import { bareCommand } from '../runner';
 
 import {
+  briefSections,
   renderSectionTitles,
   renderSections,
   selectSections,
@@ -19,6 +21,7 @@ import type {
   ManifestIndexEntry,
   ManifestProp,
 } from '../manifest/types';
+import type { CommandFormat } from '../runner';
 
 export type Detail = 'brief' | 'full';
 
@@ -83,6 +86,7 @@ export type ComponentAnswer = {
 export const getComponents = (
   manifest: Manifest,
   names: Array<string>,
+  command: CommandFormat = bareCommand,
 ): Array<ComponentAnswer> => {
   const answers = new Map<string, ComponentAnswer>();
 
@@ -95,7 +99,7 @@ export const getComponents = (
       throw new CliError(
         'ERR_UNKNOWN_COMPONENT',
         utility
-          ? `"${name}" is a ${utility.kind}, not a component. Run: montage utility ${utility.name}`
+          ? `"${name}" is a ${utility.kind}, not a component. Run: ${command(`utility ${utility.name}`)}`
           : `No component "${name}" in ${manifest.index.package}@${manifest.index.version}.`,
         utility ? [] : suggestComponents(manifest, name),
       );
@@ -171,6 +175,7 @@ export const renderComponent = (
   version: string,
   detail: Detail,
   section?: string,
+  command: CommandFormat = bareCommand,
 ) => {
   const names = component.exports.map((item) => item.name);
   const header = `${component.name} — ${component.package}@${version}${component.category ? ` [${component.category}]` : ''}`;
@@ -203,7 +208,7 @@ export const renderComponent = (
     `import { ${names.join(', ')} } from '${component.package}';`,
     ...shownExports.map(renderExport),
     hiddenExports.length > 0 &&
-      `Also exports: ${hiddenExports.join(', ')} — props with --detail full, or montage component <Name>`,
+      `Also exports: ${hiddenExports.join(', ')} — props with --detail full, or ${command('component <Name>')}`,
     ...component.guides.map((guide) => renderGuide(guide, detail)),
     detail === 'brief' &&
       component.guides.length > 0 &&
@@ -211,4 +216,54 @@ export const renderComponent = (
   ]
     .filter(Boolean)
     .join('\n\n');
+};
+
+/**
+ * The answer cut down to what the options ask for, so structured output
+ * carries what the text shows: one section, the brief view, or everything.
+ */
+export const selectComponent = (
+  { requested, component }: ComponentAnswer,
+  detail: Detail,
+  section?: string,
+): ComponentAnswer => {
+  if (section) {
+    const selected = new Set(
+      selectSections(
+        component.guides.flatMap((guide) => guide.sections),
+        section,
+        component.name,
+      ),
+    );
+
+    return {
+      requested,
+      component: {
+        ...component,
+        exports: [],
+        guides: component.guides
+          .map((guide) => ({
+            ...guide,
+            sections: guide.sections.filter((item) => selected.has(item)),
+          }))
+          .filter((guide) => guide.sections.length > 0),
+      },
+    };
+  }
+
+  if (detail === 'full') return { requested, component };
+
+  return {
+    requested,
+    component: {
+      ...component,
+      exports: component.exports.filter((item) =>
+        requested.includes(item.name),
+      ),
+      guides: component.guides.map((guide) => ({
+        ...guide,
+        sections: briefSections(guide.sections),
+      })),
+    },
+  };
 };

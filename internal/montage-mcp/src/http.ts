@@ -142,6 +142,7 @@ app.post('/cli/track', auth, async (req, res) => {
         args?: unknown;
         status?: unknown;
         errorCode?: unknown;
+        resultCount?: unknown;
         cliVersion?: unknown;
       }
     | undefined;
@@ -172,6 +173,11 @@ app.post('/cli/track', auth, async (req, res) => {
       metadata: {
         status: text(event.status) ?? 'success',
         ...(text(event.errorCode) && { errorCode: text(event.errorCode) }),
+        // 0 marks a search that found nothing: what people look for and Montage lacks.
+        ...(typeof event.resultCount === 'number' &&
+          Number.isFinite(event.resultCount) && {
+            resultCount: event.resultCount,
+          }),
         version: text(event.cliVersion) ?? null,
       },
     });

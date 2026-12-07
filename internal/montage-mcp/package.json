@@ -33,7 +33,10 @@
     "montage-mcp": "bin/montage-mcp"
   },
   "devDependencies": {
+    "@montage-ui/brand": "workspace:*",
     "@montage-ui/core": "workspace:*",
+    "@montage-ui/dummy": "workspace:*",
+    "@montage-ui/icon": "workspace:*",
     "@types/express": "^5.0.6"
   }
 }

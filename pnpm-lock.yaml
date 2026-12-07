@@ -474,9 +474,18 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@montage-ui/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@montage-ui/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@montage-ui/dummy':
+        specifier: workspace:*
+        version: link:../../packages/dummy
+      '@montage-ui/icon':
+        specifier: workspace:*
+        version: link:../../packages/icon
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6

@@ -57,3 +57,20 @@ export const renderSectionTitles = (sections: Array<ManifestSection>) =>
     .map((section) => section.title)
     .filter(Boolean)
     .join(' · ');
+
+/**
+ * What the brief view carries of a guide: every title, and the first example.
+ * The text and the other examples are read with `--section` or `--detail full`.
+ */
+export const briefSections = (
+  sections: Array<ManifestSection>,
+): Array<ManifestSection> => {
+  const first = sections.find((section) => section.examples[0]);
+
+  return sections.map((section) => ({
+    title: section.title,
+    level: section.level,
+    text: '',
+    examples: section === first ? [section.examples[0]!] : [],
+  }));
+};

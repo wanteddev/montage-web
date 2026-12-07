@@ -2,6 +2,7 @@ import { CliError } from '../errors';
 import { findUtility, suggestUtilities } from '../manifest/search';
 
 import {
+  briefSections,
   renderSectionTitles,
   renderSections,
   selectSections,
@@ -79,4 +80,22 @@ export const renderUtility = (
   ]
     .filter(Boolean)
     .join('\n\n');
+};
+
+/** The utility cut down to what the options ask for, as `selectComponent` does. */
+export const selectUtility = (
+  utility: ManifestUtility,
+  detail: Detail,
+  section?: string,
+): ManifestUtility => {
+  if (section) {
+    return {
+      ...utility,
+      sections: selectSections(utility.sections, section, utility.name),
+    };
+  }
+
+  return detail === 'full'
+    ? utility
+    : { ...utility, sections: briefSections(utility.sections) };
 };

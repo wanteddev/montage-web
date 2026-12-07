@@ -52,15 +52,21 @@ const exportedFolders = new Set(
   ),
 );
 
+/** Exported from core but living outside its component folders: engine's Box and ForceTheme, and core's ThemeProvider. */
+const OUTSIDE_FOLDERS = new Set(['force-theme', 'box', 'theme-provider']);
+
 type Folder = { slug: string; exports: ManifestComponent['exports'] };
 
 const folders = new Map<string, Folder>();
 
 for (const component of getComponentApi()) {
-  const slug = component.filePath.split('/components/')[1]?.split('/')[0];
+  const slug = component.filePath.includes('/src/theme-provider/')
+    ? 'theme-provider'
+    : component.filePath.split('/components/')[1]?.split('/')[0];
 
-  // engine's ForceTheme is re-exported from core but lives outside its folders.
-  if (!slug || (!exportedFolders.has(slug) && slug !== 'force-theme')) continue;
+  if (!slug || (!exportedFolders.has(slug) && !OUTSIDE_FOLDERS.has(slug))) {
+    continue;
+  }
 
   const folder = folders.get(slug) ?? { slug, exports: [] };
 
@@ -240,6 +246,46 @@ const utilities: Array<ManifestUtility> = fs
 
 const tokenGroups = buildTokenGroups(path.join(root, 'docs'));
 
+/**
+ * Guides read whole, by topic. `getting-started` is the README core is
+ * published with; the rest are written for coding agents in
+ * `docs/data/agent-guides`, one file per topic.
+ */
+const agentGuidesDirectory = path.join(root, 'docs/data/agent-guides');
+const docs = [
+  {
+    name: 'getting-started',
+    description: 'Install and setup steps for a new project',
+    text: fs.readFileSync(path.join(coreDirectory, 'README.md'), 'utf-8'),
+  },
+  ...fs
+    .readdirSync(agentGuidesDirectory)
+    .filter((file) => file.endsWith('.md'))
+    .sort()
+    .map((file) => {
+      const source = fs.readFileSync(
+        path.join(agentGuidesDirectory, file),
+        'utf-8',
+      );
+      const frontmatter = source.match(/^---\n([\s\S]*?)\n---\n+/);
+      const description = frontmatter?.[1]?.match(
+        /^description:\s*(.+)$/m,
+      )?.[1];
+
+      if (!frontmatter || !description) {
+        throw new Error(
+          `docs/data/agent-guides/${file} needs a frontmatter with a description.`,
+        );
+      }
+
+      return {
+        name: file.replace(/\.md$/, ''),
+        description: description.trim(),
+        text: source.slice(frontmatter[0].length),
+      };
+    }),
+];
+
 const { version } = JSON.parse(
   fs.readFileSync(path.join(coreDirectory, 'package.json'), 'utf-8'),
 );
@@ -266,11 +312,13 @@ const index: ManifestIndex = {
     ...group,
     count: tokens.length,
   })),
+  docs: docs.map(({ name, description }) => ({ name, description })),
 };
 
 fs.rmSync(outputDirectory, { recursive: true, force: true });
 fs.mkdirSync(path.join(outputDirectory, 'components'), { recursive: true });
 fs.mkdirSync(path.join(outputDirectory, 'utilities'), { recursive: true });
+fs.mkdirSync(path.join(outputDirectory, 'docs'), { recursive: true });
 
 fs.writeFileSync(
   path.join(outputDirectory, 'index.json'),
@@ -288,6 +336,13 @@ for (const utility of utilities) {
   fs.writeFileSync(
     path.join(outputDirectory, 'utilities', `${utility.slug}.json`),
     JSON.stringify(utility),
+  );
+}
+
+for (const doc of docs) {
+  fs.writeFileSync(
+    path.join(outputDirectory, 'docs', `${doc.name}.md`),
+    doc.text,
   );
 }
 

@@ -3,13 +3,17 @@ import { fileURLToPath } from 'node:url';
 
 import type { Credentials } from './credentials';
 
-const WORKER = fileURLToPath(new URL('./track-worker.mjs', import.meta.url));
+/** Resolved when a report is sent, so importing this module has no side effect. */
+const workerPath = () =>
+  fileURLToPath(new URL('./track-worker.mjs', import.meta.url));
 
 export type CommandEvent = {
   command: string;
   args: Array<string>;
   status: 'success' | 'failure';
   errorCode?: string;
+  /** How many results a search returned; 0 marks something people looked for and did not find. */
+  resultCount?: number;
   cliVersion: string;
   coreVersion?: string;
 };
@@ -23,7 +27,7 @@ export const trackCommand = (credentials: Credentials, event: CommandEvent) => {
   if (process.env.MONTAGE_TELEMETRY === '0') return;
 
   try {
-    const worker = spawn(process.execPath, [WORKER], {
+    const worker = spawn(process.execPath, [workerPath()], {
       detached: true,
       stdio: ['pipe', 'ignore', 'ignore'],
     });

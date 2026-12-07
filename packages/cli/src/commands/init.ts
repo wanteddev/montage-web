@@ -1,21 +1,36 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { name as CLI_PACKAGE } from '../../package.json';
+import { renderAgentCommands, renderAgentRules } from '../agent-text';
 import { CliError } from '../errors';
+import { ancestors, commandFormat } from '../runner';
 
 import type { Manifest } from '../manifest/load';
+import type { CommandFormat } from '../runner';
+
+/** Runs this CLI whether or not it is installed, and never the unrelated `montage` package. */
+const DEFAULT_INVOCATION = `npx ${CLI_PACKAGE}`;
 
 const START = /<!-- MONTAGE:START[^>]*-->/;
 const END = '<!-- MONTAGE:END -->';
 const BLOCK = new RegExp(`${START.source}[\\s\\S]*?${END}`);
+
+/** The managed block of an agent file, as it stands in the file. */
+export const findAgentDocsBlock = (content: string) =>
+  content.match(BLOCK)?.[0];
 
 /**
  * The guidance block `montage init` keeps in a project's agent files. It is
  * regenerated from the installed core, so re-running init after an upgrade
  * refreshes it.
  */
-export const renderAgentDocs = (manifest: Manifest) => {
+export const renderAgentDocs = (
+  manifest: Manifest,
+  invocation = DEFAULT_INVOCATION,
+) => {
   const { version, components } = manifest.index;
+  const command = commandFormat(invocation);
 
   return `<!-- MONTAGE:START ${version} — managed by \`montage init\`, edits inside are overwritten -->
 ## Montage (@montage-ui/core ${version})
@@ -23,28 +38,16 @@ export const renderAgentDocs = (manifest: Manifest) => {
 UI in this project is built with Montage, ${components.length} components. Look a component up with the CLI before you use it. Never guess a prop.
 
 \`\`\`bash
-npx montage component --list              # every component, grouped by category
-npx montage search "<what you need>"      # find a component, hook, utility or token by need
-npx montage component <Name>              # props, section titles, one example
-npx montage component <Name> --section "<title>"  # one guide section with its examples
-npx montage utility --list                # hooks and style utilities (theme control, media queries, …)
-npx montage utility <name>
-npx montage token                         # how to use design tokens, and the semantic color roles
-npx montage token <path>                  # values under a path, e.g. foreground.neutral
+${renderAgentCommands(command)}
 \`\`\`
 
-Add \`--json\` to any command for structured output.
+Add \`--json\` to any command for structured output. When a command fails in a way its message does not explain, run \`${invocation} doctor\`.
 
-The CLI needs a signed-in company account. If a command fails with \`ERR_LOGIN_REQUIRED\`, stop and ask the user to run \`npx montage login\`, then continue once they have.
+The CLI needs a signed-in company account. If a command fails with \`ERR_LOGIN_REQUIRED\`, stop and ask the user to run \`${invocation} login\`, then continue once they have.
 
 Rules
 
-- Use a Montage component before a raw element: \`Button\` not \`<button>\`, \`Typography\` not \`<p>\`/\`<h1>\`, \`FlexBox\`/\`Grid\` for layout, \`TextField\` not \`<input>\`.
-- Look up the parent component (\`Modal\`, \`Card\`, \`Tab\`); its answer lists the sub-components it is composed from.
-- Props first (\`size\`, \`color\`, \`variant\`), \`sx\` only when no prop covers it.
-- Colors are semantic tokens: \`theme.semantic.*\` inside an \`sx\` callback, or the CSS variable where there is no theme object. No raw hex values. \`montage token\` lists the roles.
-- Icons come from \`@montage-ui/icon\`.
-- Self-check before you finish: every component and prop you used appears in \`montage component <Name>\` output for this version.
+${renderAgentRules(command)}
 ${END}`;
 };
 
@@ -58,7 +61,7 @@ export type InitResult = {
  * its pair, a second block, END before START) would make the replacement span
  * text the project wrote, so the file is left alone.
  */
-const hasBrokenMarkers = (current: string) => {
+export const hasBrokenMarkers = (current: string) => {
   const starts = [...current.matchAll(new RegExp(START.source, 'g'))];
   const ends = current.split(END).length - 1;
 
@@ -75,13 +78,14 @@ const applyBlock = (
   file: string,
   current: string | undefined,
   block: string,
+  command: CommandFormat,
 ) => {
   if (current === undefined) return `${block}\n`;
 
   if (hasBrokenMarkers(current)) {
     throw new CliError(
       'ERR_USAGE',
-      `${file} has an incomplete or repeated Montage block. Keep exactly one \`<!-- MONTAGE:START … -->\` … \`${END}\` pair, or remove the markers, then run \`montage init\` again.`,
+      `${file} has an incomplete or repeated Montage block. Keep exactly one \`<!-- MONTAGE:START … -->\` … \`${END}\` pair, or remove the markers, then run \`${command('init')}\` again.`,
     );
   }
 
@@ -90,30 +94,81 @@ const applyBlock = (
   return `${current.replace(/\s*$/, '')}\n\n${block}\n`;
 };
 
-/**
- * AGENTS.md is the default target. CLAUDE.md gets its own copy when it exists
- * and does not already import AGENTS.md, because Claude Code reads CLAUDE.md.
- */
-const defaultTargets = (cwd: string) => {
-  const targets = ['AGENTS.md'];
-  const claudePath = path.join(cwd, 'CLAUDE.md');
+const importsAgents = (filePath: string) =>
+  /@(\.\/)?AGENTS\.md/.test(fs.readFileSync(filePath, 'utf-8'));
 
-  if (
-    fs.existsSync(claudePath) &&
-    !/@(\.\/)?AGENTS\.md/.test(fs.readFileSync(claudePath, 'utf-8'))
-  ) {
-    targets.push('CLAUDE.md');
+/** Whether a CLAUDE.md sits above `cwd`, no further up than the repository root. */
+const hasClaudeFileAbove = (cwd: string) => {
+  const [here, ...above] = ancestors(cwd);
+
+  // The repository root has nothing of the project above it.
+  if (here && fs.existsSync(path.join(here, '.git'))) return false;
+
+  for (const directory of above) {
+    if (fs.existsSync(path.join(directory, 'CLAUDE.md'))) return true;
+    if (fs.existsSync(path.join(directory, '.git'))) return false;
   }
 
-  return targets;
+  return false;
+};
+
+const AGENT_FILES = ['AGENTS.md', 'CLAUDE.md'];
+const MARKER = /<!-- MONTAGE:(START|END)/;
+
+/**
+ * The folder whose agent files already hold a Montage block: `cwd`, or the
+ * nearest one above it, no further up than the repository root. A monorepo
+ * set up at its root keeps one block there, and a package below it has none
+ * of its own.
+ */
+const findBlockDirectory = (cwd: string) => {
+  for (const directory of ancestors(cwd)) {
+    const hasBlock = AGENT_FILES.some((file) => {
+      const filePath = path.join(directory, file);
+
+      return (
+        fs.existsSync(filePath) &&
+        MARKER.test(fs.readFileSync(filePath, 'utf-8'))
+      );
+    });
+
+    if (hasBlock) return directory;
+    if (fs.existsSync(path.join(directory, '.git'))) return undefined;
+  }
+
+  return undefined;
+};
+
+/**
+ * The files `init` keeps its block in. Where a block already exists, in `cwd`
+ * or above, that folder's files are the target, so a run from a workspace
+ * package refreshes the block the project has instead of adding a second one.
+ * Otherwise the block starts in `cwd`.
+ *
+ * AGENTS.md is always a target. Claude Code reads AGENTS.md only where no
+ * CLAUDE.md exists in the folder or above it, so CLAUDE.md gets its own copy
+ * when one exists there without importing AGENTS.md, or when one exists above.
+ */
+const defaultTargets = (cwd: string) => {
+  const home = findBlockDirectory(cwd) ?? cwd;
+  const claudePath = path.join(home, 'CLAUDE.md');
+  const needsClaudeCopy = fs.existsSync(claudePath)
+    ? !importsAgents(claudePath)
+    : hasClaudeFileAbove(home);
+
+  return (needsClaudeCopy ? AGENT_FILES : ['AGENTS.md']).map((file) =>
+    path.relative(cwd, path.join(home, file)),
+  );
 };
 
 export const init = (
   manifest: Manifest,
   cwd: string,
-  options: { files?: Array<string>; check?: boolean },
+  options: { files?: Array<string>; check?: boolean; invocation?: string },
 ): Array<InitResult> => {
-  const block = renderAgentDocs(manifest);
+  const invocation = options.invocation ?? DEFAULT_INVOCATION;
+  const command = commandFormat(invocation);
+  const block = renderAgentDocs(manifest, invocation);
   const targets = options.files?.length ? options.files : defaultTargets(cwd);
 
   // Every target is computed before any is written, so a file that cannot be
@@ -124,7 +179,12 @@ export const init = (
       ? fs.readFileSync(filePath, 'utf-8')
       : undefined;
 
-    return { file, filePath, current, next: applyBlock(file, current, block) };
+    return {
+      file,
+      filePath,
+      current,
+      next: applyBlock(file, current, block, command),
+    };
   });
 
   const results = plans.map(({ file, filePath, current, next }): InitResult => {
@@ -142,7 +202,7 @@ export const init = (
   if (stale.length > 0) {
     throw new CliError(
       'ERR_AGENT_DOCS_STALE',
-      `Montage guidance is missing or out of date in ${stale.map((result) => result.file).join(', ')}. Run \`montage init\`.`,
+      `Montage guidance is missing or out of date in ${stale.map((result) => result.file).join(', ')}. Run \`${command('init')}\`.`,
     );
   }
 

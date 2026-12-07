@@ -2,26 +2,86 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   CliError,
   TOKEN_USAGE,
+  brandSearchResults,
+  dummySearchResults,
   getComponents,
   getTokens,
   getUtility,
+  iconSearchResults,
   listComponents,
   listTokenGroups,
   listUtilities,
+  renderBrand,
   renderComponent,
   renderComponentList,
+  renderDummy,
+  renderIconMatches,
   renderTokenOverview,
   renderTokens,
   renderUtility,
   renderUtilityList,
   searchComponents,
+  searchIcons,
 } from '@montage-ui/cli';
 import * as z from 'zod';
 
 import { version } from '../package.json';
 
-import { getGettingStarted, listIcons, manifest } from './helpers';
+import {
+  brandManifest,
+  dummyManifest,
+  getGettingStarted,
+  iconManifest,
+  listIcons,
+  manifest,
+} from './helpers';
 import { type Platform, trackEvent } from './track';
+
+import type { CommandFormat } from '@montage-ui/cli';
+
+/** The tool that shows a search result in full, by what kind of thing it is. */
+const FOLLOW_UP = {
+  component: '',
+  hook: ' (use get_utility_function)',
+  utility: ' (use get_utility_function)',
+  token: ' (use list_tokens with this path)',
+  icon: ' (use search_icons)',
+  brand: ' (use list_brand_assets)',
+  dummy: ' (use list_dummy_components)',
+} as const;
+
+/**
+ * A reader of this server calls tools, not the CLI, so a hint that would name
+ * a CLI command names the tool that does the same.
+ */
+const TOOL_OF: Record<string, string> = {
+  component: 'get_component',
+  utility: 'get_utility_function',
+  token: 'list_tokens',
+  icon: 'search_icons',
+  search: 'search_components',
+  brand: 'list_brand_assets',
+  dummy: 'list_dummy_components',
+};
+
+/** The CLI's flags, as the inputs of the tool that takes the same choices. */
+const toToolInputs = (text: string) =>
+  text
+    .replaceAll('--section <title>', 'the `section` input')
+    .replaceAll('--detail full', 'the `detail` input set to "full"');
+
+const toolHint: CommandFormat = (rest) => {
+  const [command = '', ...args] = rest.split(' ');
+  const tool =
+    command === 'icon' && args[0] === '--list'
+      ? 'list_icons'
+      : TOOL_OF[command];
+  const argument = args.filter((arg) => !arg.startsWith('--')).join(' ');
+
+  if (!tool) return rest;
+
+  return argument ? `the ${tool} tool with "${argument}"` : `the ${tool} tool`;
+};
 
 export type TrackContext = {
   clientId: string;
@@ -115,13 +175,20 @@ ${renderComponentList(listComponents(manifest))}`,
     'search_components',
     {
       description:
-        'Find Montage components, hooks, utilities and color tokens by need, e.g. "bottom sheet" or "dark mode". Searches names, sub-components, descriptions and usage guides.',
+        'Find Montage components, hooks, utilities, color tokens, icons and brand marks by need, e.g. "bottom sheet" or "dark mode". Searches names, sub-components, descriptions and usage guides.',
       inputSchema: z.object({
         query: z.string().describe('What you are looking for'),
       }),
     },
     async ({ query }) => {
-      const results = searchComponents(manifest, query).slice(0, 10);
+      const results = [
+        ...searchComponents(manifest, query),
+        ...iconSearchResults(iconManifest, query),
+        ...brandSearchResults(brandManifest, query),
+        ...dummySearchResults(dummyManifest, query),
+      ]
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+        .slice(0, 10);
 
       return {
         content: [
@@ -133,7 +200,7 @@ ${renderComponentList(listComponents(manifest))}`,
                 : results
                     .map(
                       (result) =>
-                        `- ${result.name} [${result.category ?? 'other'}] — matched ${result.matched}${result.kind === 'component' ? '' : result.kind === 'token' ? ' (use list_tokens with this path)' : ' (use get_utility_function)'}`,
+                        `- ${result.name} [${result.category ?? 'other'}] — matched ${result.matched}${FOLLOW_UP[result.kind]}`,
                     )
                     .join('\n'),
           },
@@ -255,7 +322,7 @@ When a component provides props to control layout, spacing, or appearance, use t
 
 - Prefer re-using a component from Montage ui when possible over writing a new component.
 - Prefer using existing props for a component for styling instead of adding styling to a component
-- Prefer using icons from Montage ui instead of creating new icons. Use the \`list_icons\` tool to find the icon you need.
+- Prefer using icons from Montage ui instead of creating new icons. Use the \`search_icons\` tool to find the icon you need.
 - When using a component from Montage ui, make sure to follow the component's usage and accessibility guidelines
 
 ## Coding guidelines
@@ -297,16 +364,19 @@ The following list of coding guidelines must be followed:
       let text: string;
 
       try {
-        text = getComponents(manifest, [name])
-          .map((answer) =>
-            renderComponent(
-              answer,
-              manifest.index.version,
-              detail ?? 'full',
-              section,
-            ),
-          )
-          .join('\n\n');
+        text = toToolInputs(
+          getComponents(manifest, [name], toolHint)
+            .map((answer) =>
+              renderComponent(
+                answer,
+                manifest.index.version,
+                detail ?? 'full',
+                section,
+                toolHint,
+              ),
+            )
+            .join('\n\n'),
+        );
       } catch (error) {
         if (!(error instanceof CliError)) throw error;
 
@@ -315,7 +385,10 @@ The following list of coding guidelines must be followed:
             {
               type: 'text',
               text: `${
-                error.code === 'ERR_UNKNOWN_SECTION'
+                // A section that does not exist, or a name that is a hook or
+                // utility, already says what to do next.
+                error.code === 'ERR_UNKNOWN_SECTION' ||
+                error.message.includes('not a component')
                   ? error.message
                   : `There is no component named \`${name}\` in the @montage-ui/core package.`
               }${
@@ -340,6 +413,34 @@ ${text}
 - For information about ThemeColorsToken types, you can use the \`list_tokens\` tool. The token values are strings like \`'semantic.foreground.neutral.primary'\`.
 - The \`sx\` prop works the same as Emotion's \`css\` prop.
 - For detailed coding guidelines, please use the \`montage_coding_guidelines\` tool.`,
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    'search_icons',
+    {
+      description:
+        'Find a Montage icon by what it means, in Korean or English, e.g. "delete", "삭제" or "bookmark solid". Returns the best matches with their import lines. Prefer this over list_icons.',
+      inputSchema: z.object({
+        query: z
+          .string()
+          .describe('Words for what the icon should mean, or its name'),
+      }),
+    },
+    async ({ query }) => {
+      const result = searchIcons(iconManifest, query);
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text:
+              result.total === 0
+                ? `No icon matches "${query}". Try another word, or use the \`list_icons\` tool for every name.`
+                : renderIconMatches(query, result, toolHint),
           },
         ],
       };
@@ -405,7 +506,7 @@ import { IconBlankColor } from '@montage-ui/icon';
               type: 'text',
               text: path
                 ? renderTokens(getTokens(manifest, path))
-                : renderTokenOverview(listTokenGroups(manifest)),
+                : renderTokenOverview(listTokenGroups(manifest), toolHint),
             },
           ],
         };
@@ -538,39 +639,7 @@ import { IconBlankColor } from '@montage-ui/icon';
         content: [
           {
             type: 'text',
-            text: `The following dummy components are available in the @montage-ui/dummy package.
-
-## Intent
-
-These are **presentational-only reference scaffolds** that mirror the wanted.co.kr layout. Use them when you need a realistic-looking GNB / Footer / mobile tab bar for a demo, sandbox, storybook page, or visual preview.
-
-**Do NOT use them as-is in production.** They take no behavior props (no \`onClick\`, no routing, no state). For real product code, copy the structure and rebuild it against your own data, links, and handlers using primitives from \`@montage-ui/core\`.
-
-## Components
-
-- **NavBar** — Top global navigation bar (logo + main menu + sign-up / enterprise / search / menu buttons). Becomes sticky on scroll.
-- **Footer** — Site footer (logo, link list, company info, social icon buttons, copyright).
-- **BottomTabBar** — Mobile-only bottom tab bar. Rendered only below the \`sm\` breakpoint; the component itself does not hide on larger screens, so wrap it accordingly if needed.
-
-All three are \`forwardRef\` components, accept a standard \`sx\` prop, and render as a \`div\` (or semantic equivalent).
-
-## Usage
-
-\`\`\`tsx
-import { NavBar, Footer, BottomTabBar } from '@montage-ui/dummy';
-
-export default function DemoPage() {
-  return (
-    <>
-      <NavBar />
-      <main>{/* page content */}</main>
-      <Footer />
-      <BottomTabBar />
-    </>
-  );
-}
-\`\`\`
-`,
+            text: `These are presentational placeholders that mirror the wanted.co.kr layout. Use them for demos and previews only.\n\n${renderDummy(dummyManifest)}`,
           },
         ],
       };
@@ -588,41 +657,7 @@ export default function DemoPage() {
         content: [
           {
             type: 'text',
-            text: `The following brand assets are available in the @montage-ui/brand package.
-
-## Intent
-
-These are **official Wanted brand marks**. Use them whenever you need the Wanted logo in any UI. Do not recolor, restyle, or redraw them — they ship with the correct gradient and proportions baked in.
-
-## Assets
-
-- **LogoWanted** (\`@montage-ui/brand\`) — The full **"[symbol] wanted" wordmark** (symbol + text), rendered as an inline SVG with the official brand gradient.
-  - Props: \`width\` (default \`112\`), \`height\` (default \`32\`), plus standard \`sx\` and any \`<svg>\` attributes.
-  - Forwards ref to the underlying \`SVGSVGElement\`.
-  - Pass \`aria-label\` (e.g. \`"Wanted Logo"\`) when the logo is the only content of an interactive or landmark element.
-
-- **IconSymbol** (\`@montage-ui/icon\`) — The **symbol mark only** (no wordmark), rendered as a 1:1 square icon. Use this when you need just the Wanted symbol — e.g. favicons, app icons, compact headers, loading indicators, badges.
-  - Sized via \`fontSize\` (defaults to \`1em\`); built-in \`<title>\` provides accessible name "원티드 심벌".
-  - Do **not** crop or extract the symbol portion of \`LogoWanted\` to fake a symbol-only mark — always use \`IconSymbol\`.
-
-## Usage
-
-\`\`\`tsx
-// Full wordmark
-import { LogoWanted } from '@montage-ui/brand';
-
-<LogoWanted aria-label="Wanted Logo" />
-
-// Custom size — keep the 112:32 (≈ 3.5:1) aspect ratio
-<LogoWanted width={168} height={48} aria-label="Wanted Logo" />
-
-// Symbol only
-import { IconSymbol } from '@montage-ui/icon';
-
-<IconSymbol sx={{ fontSize: '32px' }} />
-\`\`\`
-
-Prefer these over importing or recreating any other Wanted logo SVG.`,
+            text: `These are official Wanted brand marks. Use them whenever the Wanted logo is needed, and prefer them over importing or recreating any other Wanted logo SVG.\n\n${renderBrand(brandManifest)}\n\nThe symbol mark alone is an icon: use the \`search_icons\` tool with "symbol".`,
           },
         ],
       };
