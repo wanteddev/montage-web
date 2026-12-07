@@ -45,6 +45,7 @@ pnpm exec montage init
 ```
 
 - Run it again after upgrading `@montage-ui/core`. Only the Montage block is replaced.
+- In a monorepo, a block in a folder above (up to the repository root) is the one `init` refreshes. Run it at the root once, or in a package to give that package its own block.
 - `montage init --check` exits with code 1 when the guide is missing or outdated. It needs no login, so it runs in CI.
 
 ## Commands

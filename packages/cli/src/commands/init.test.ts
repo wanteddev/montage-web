@@ -127,6 +127,30 @@ describe('init', () => {
     );
   });
 
+  it('refreshes the block a folder above already has instead of adding one', () => {
+    const root = createProject();
+    const cwd = path.join(root, 'apps/web');
+
+    fs.mkdirSync(path.join(root, '.git'));
+    fs.mkdirSync(cwd, { recursive: true });
+    init(loadManifest(root), root, {});
+
+    expect(init(loadManifest(cwd), cwd, { check: true })).toEqual([
+      { file: path.join('..', '..', 'AGENTS.md'), status: 'unchanged' },
+    ]);
+
+    fs.writeFileSync(
+      path.join(root, 'AGENTS.md'),
+      '<!-- MONTAGE:START 3.0.0 -->\nPREVIOUS BLOCK\n<!-- MONTAGE:END -->\n',
+    );
+
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: path.join('..', '..', 'AGENTS.md'), status: 'updated' },
+    ]);
+    expect(fs.existsSync(path.join(cwd, 'AGENTS.md'))).toBe(false);
+    expect(read(root, 'AGENTS.md')).not.toContain('PREVIOUS BLOCK');
+  });
+
   it('with check, fails on a stale file and writes nothing', () => {
     const cwd = createProject();
 

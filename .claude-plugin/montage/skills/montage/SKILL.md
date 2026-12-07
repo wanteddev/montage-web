@@ -26,15 +26,17 @@ Commands the CLI prints, in hints and in errors, already start the right way. Co
 
 ## 2. Check the project's Montage block
 
-`montage init` writes a Montage block for the project. It sits between `<!-- MONTAGE:START … -->` and `<!-- MONTAGE:END -->` in `AGENTS.md` or `CLAUDE.md`. Look in the folder of the package that depends on `@montage-ui/core` and in the repository root.
+`montage init` writes a Montage block for the project. It sits between `<!-- MONTAGE:START … -->` and `<!-- MONTAGE:END -->` in `AGENTS.md` or `CLAUDE.md`, in the folder of the package that depends on `@montage-ui/core` or in a folder above it, up to the repository root.
+
+Run the commands of this step from the folder of the package that depends on `@montage-ui/core`. `init` and `init --check` find the block from there, in that folder or above, and work on the nearest one.
 
 First check the installed `@montage-ui/core` version. The CLI needs 4.5.0 or later, and a 4.5.0 prerelease such as `4.5.0-alpha.0` counts. If core is older (4.4.x or below), stop and tell the user. No CLI version matches it, and core has to be upgraded first.
 
 Then:
 
-- **A block exists.** Run `<run> init --check`. It needs no login and compares the block with what `init` would write now, so it catches a core upgrade and a change of package manager alike.
+- **A block exists.** Run `<run> init --check`. It needs no login and compares the nearest block with what `init` would write now, so it catches a core upgrade and a change of package manager alike.
   - It passes: follow the block and go to step 3. Its commands already start the right way for the project.
-  - It fails with `ERR_AGENT_DOCS_STALE`: run `<run> init` to rewrite the block, then follow it.
+  - It fails with `ERR_AGENT_DOCS_STALE`: run `<run> init` to rewrite that block where it is, then follow it.
 - **There is no block.** Set the project up:
   1. Ask the user first. Setup adds a dev dependency and writes to `AGENTS.md` or `CLAUDE.md`. If they decline, use the "CLI not installed" form of `<run>` and go to step 3.
   2. Add `@montage-ui/cli` as a dev dependency at the same version as core, pinned exactly when core is.

@@ -112,18 +112,53 @@ const hasClaudeFileAbove = (cwd: string) => {
   return false;
 };
 
+const AGENT_FILES = ['AGENTS.md', 'CLAUDE.md'];
+const MARKER = /<!-- MONTAGE:(START|END)/;
+
 /**
- * AGENTS.md is the default target. Claude Code reads AGENTS.md only where no
+ * The folder whose agent files already hold a Montage block: `cwd`, or the
+ * nearest one above it, no further up than the repository root. A monorepo
+ * set up at its root keeps one block there, and a package below it has none
+ * of its own.
+ */
+const findBlockDirectory = (cwd: string) => {
+  for (const directory of ancestors(cwd)) {
+    const hasBlock = AGENT_FILES.some((file) => {
+      const filePath = path.join(directory, file);
+
+      return (
+        fs.existsSync(filePath) &&
+        MARKER.test(fs.readFileSync(filePath, 'utf-8'))
+      );
+    });
+
+    if (hasBlock) return directory;
+    if (fs.existsSync(path.join(directory, '.git'))) return undefined;
+  }
+
+  return undefined;
+};
+
+/**
+ * The files `init` keeps its block in. Where a block already exists, in `cwd`
+ * or above, that folder's files are the target, so a run from a workspace
+ * package refreshes the block the project has instead of adding a second one.
+ * Otherwise the block starts in `cwd`.
+ *
+ * AGENTS.md is always a target. Claude Code reads AGENTS.md only where no
  * CLAUDE.md exists in the folder or above it, so CLAUDE.md gets its own copy
- * when one exists here without importing AGENTS.md, or when one exists above.
+ * when one exists there without importing AGENTS.md, or when one exists above.
  */
 const defaultTargets = (cwd: string) => {
-  const claudePath = path.join(cwd, 'CLAUDE.md');
+  const home = findBlockDirectory(cwd) ?? cwd;
+  const claudePath = path.join(home, 'CLAUDE.md');
   const needsClaudeCopy = fs.existsSync(claudePath)
     ? !importsAgents(claudePath)
-    : hasClaudeFileAbove(cwd);
+    : hasClaudeFileAbove(home);
 
-  return needsClaudeCopy ? ['AGENTS.md', 'CLAUDE.md'] : ['AGENTS.md'];
+  return (needsClaudeCopy ? AGENT_FILES : ['AGENTS.md']).map((file) =>
+    path.relative(cwd, path.join(home, file)),
+  );
 };
 
 export const init = (
