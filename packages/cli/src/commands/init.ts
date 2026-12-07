@@ -33,6 +33,8 @@ npx montage utility <name>
 
 Add \`--json\` to any command for structured output.
 
+The CLI needs a signed-in company account. If a command fails with \`ERR_LOGIN_REQUIRED\`, stop and ask the user to run \`npx montage login\`, then continue once they have.
+
 Rules
 
 - Use a Montage component before a raw element: \`Button\` not \`<button>\`, \`Typography\` not \`<p>\`/\`<h1>\`, \`FlexBox\`/\`Grid\` for layout, \`TextField\` not \`<input>\`.

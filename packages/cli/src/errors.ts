@@ -10,7 +10,10 @@ export type ErrorCode =
   | 'ERR_UNKNOWN_COMPONENT'
   | 'ERR_UNKNOWN_UTILITY'
   | 'ERR_UNKNOWN_SECTION'
-  | 'ERR_AGENT_DOCS_STALE';
+  | 'ERR_AGENT_DOCS_STALE'
+  | 'ERR_LOGIN_REQUIRED'
+  | 'ERR_LOGIN_FAILED'
+  | 'ERR_AUTH_UNREACHABLE';
 
 export class CliError extends Error {
   code: ErrorCode;

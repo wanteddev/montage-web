@@ -4,6 +4,14 @@ import { parseArgs } from 'node:util';
 import { version as cliVersion } from '../package.json';
 
 import {
+  deleteCredentials,
+  getAuthUrl,
+  readCredentials,
+} from './auth/credentials';
+import { login } from './auth/login';
+import { requireSession } from './auth/session';
+import { trackCommand } from './auth/track';
+import {
   getComponents,
   listComponents,
   renderComponent,
@@ -20,6 +28,7 @@ import { CliError } from './errors';
 import { loadManifest } from './manifest/load';
 import { searchComponents } from './manifest/search';
 
+import type { Credentials } from './auth/credentials';
 import type { Detail } from './commands/component';
 
 const API_VERSION = 1;
@@ -33,6 +42,7 @@ Usage
   montage utility [--list | <name>]              Hooks and style utilities (useThemeControl, respondTo, …)
   montage search <query>                         Find a component, hook or utility by need
   montage init [--file <path>...] [--check]      Write Montage guidance into AGENTS.md / CLAUDE.md
+  montage login | logout | whoami                Sign in with your company account (required for every lookup)
 
 Options
   --json           Structured output: { apiVersion, type, data, meta } or { apiVersion, error }
@@ -45,7 +55,15 @@ Options
 
 type Answer = { type: string; data: unknown; text: string };
 
-const run = (argv: Array<string>): Answer => {
+const DATA_COMMANDS = ['component', 'utility', 'search', 'init'];
+const COMMANDS = [...DATA_COMMANDS, 'login', 'logout', 'whoami'];
+
+/** What the signed-in command was, kept so `main` can report it either way it ends. */
+let tracked:
+  | { credentials: Credentials; command: string; args: Array<string> }
+  | undefined;
+
+const run = async (argv: Array<string>): Promise<Answer> => {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -82,6 +100,54 @@ const run = (argv: Array<string>): Answer => {
   }
 
   const cwd = path.resolve(values.cwd ?? process.cwd());
+
+  if (!COMMANDS.includes(command)) {
+    throw new CliError(
+      'ERR_UNKNOWN_COMMAND',
+      `Unknown command "${command}".`,
+      COMMANDS,
+    );
+  }
+
+  if (command === 'login') {
+    const credentials = await login({
+      onUrl: (url) =>
+        console.error(
+          `Opening the browser to sign in. If it does not open, visit:\n${url}\n`,
+        ),
+    });
+
+    return {
+      type: 'login',
+      data: { email: credentials.email },
+      text: `Signed in as ${credentials.email ?? 'unknown'}.`,
+    };
+  }
+
+  if (command === 'logout') {
+    deleteCredentials();
+
+    return { type: 'logout', data: {}, text: 'Signed out.' };
+  }
+
+  if (command === 'whoami') {
+    const credentials = readCredentials();
+
+    if (!credentials) {
+      throw new CliError(
+        'ERR_LOGIN_REQUIRED',
+        'Not signed in. Run `montage login`.',
+      );
+    }
+
+    return {
+      type: 'whoami',
+      data: { email: credentials.email, authUrl: getAuthUrl() },
+      text: `${credentials.email ?? 'unknown'} (${getAuthUrl()})`,
+    };
+  }
+
+  tracked = { credentials: await requireSession(), command, args };
 
   switch (command) {
     case 'component': {
@@ -193,17 +259,28 @@ const run = (argv: Array<string>): Answer => {
       throw new CliError(
         'ERR_UNKNOWN_COMMAND',
         `Unknown command "${command}".`,
-        ['component', 'utility', 'search', 'init'],
       );
   }
 };
 
-const main = () => {
+const report = (status: 'success' | 'failure', errorCode?: string) => {
+  if (!tracked) return;
+
+  trackCommand(tracked.credentials, {
+    command: tracked.command,
+    args: tracked.args,
+    status,
+    ...(errorCode && { errorCode }),
+    cliVersion,
+  });
+};
+
+const main = async () => {
   const argv = process.argv.slice(2);
   const json = argv.includes('--json');
 
   try {
-    const answer = run(argv);
+    const answer = await run(argv);
 
     console.log(
       json
@@ -215,6 +292,7 @@ const main = () => {
           })
         : answer.text,
     );
+    report('success');
   } catch (error) {
     const cliError =
       error instanceof CliError
@@ -242,8 +320,9 @@ const main = () => {
       );
     }
 
+    report('failure', cliError.code);
     process.exitCode = 1;
   }
 };
 
-main();
+void main();

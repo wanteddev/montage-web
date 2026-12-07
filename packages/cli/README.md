@@ -10,6 +10,16 @@ It is built for people and for coding agents: the same command gives both the sa
 pnpm add -D @montage-ui/cli
 ```
 
+Sign in with your company Google account. Every lookup requires it:
+
+```sh
+pnpm exec montage login    # opens the browser; the URL is also printed
+pnpm exec montage whoami
+pnpm exec montage logout
+```
+
+The session is stored in `~/.config/montage/credentials.json` (readable only by you) and refreshed automatically. A signed-in session keeps working offline. Sign-in goes through the same OAuth server as the Montage MCP server; `MONTAGE_AUTH_URL` points the CLI at another one.
+
 Then run `init` once. It writes a short Montage guide into `AGENTS.md` (and into `CLAUDE.md` when that file exists and does not import `AGENTS.md`), so an agent working in the project looks components up instead of guessing props:
 
 ```sh
@@ -63,6 +73,13 @@ Error codes are stable; a code is never renamed or reused.
 | `ERR_UNKNOWN_UTILITY`    | No hook or utility has that name                                   |
 | `ERR_UNKNOWN_SECTION`    | `--section` matched no title; `suggestions` lists the titles       |
 | `ERR_AGENT_DOCS_STALE`   | `init --check` found a missing or outdated guide                   |
+| `ERR_LOGIN_REQUIRED`     | Not signed in, or the session was refused; run `montage login`     |
+| `ERR_LOGIN_FAILED`       | The browser sign-in was cancelled, timed out or rejected           |
+| `ERR_AUTH_UNREACHABLE`   | `montage login` could not reach the sign-in server                 |
+
+## Usage reporting
+
+Each lookup reports the command, its arguments, whether it succeeded and the CLI version to the Montage server, under the signed-in account. It is sent by a detached process, so a command never waits on it. Set `MONTAGE_TELEMETRY=0` to turn it off.
 
 ## The manifest
 
