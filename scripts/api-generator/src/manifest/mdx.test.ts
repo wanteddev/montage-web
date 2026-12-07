@@ -24,6 +24,29 @@ Use \`solid\`.<br/>Second sentence.
 <PropsTable component="ButtonGroup" />
 `;
 
+it('extracts a demo whose code prop is not the first prop', () => {
+  const { sections } = parseGuide(
+    '## Transparent\n\n<Demo\n  defaultIsTransparent\n  code={`<ActionArea />`}\n/>\n\n<Demo code={`<B />`} hideToolbar />\n',
+  );
+
+  expect(sections).toEqual([
+    {
+      title: 'Transparent',
+      level: 2,
+      text: '',
+      examples: ['<ActionArea />', '<B />'],
+    },
+  ]);
+});
+
+it('drops a docs-only widget line but keeps the same tag inside a code fence', () => {
+  const { sections } = parseGuide(
+    '## Variants\n\nBefore.\n\n<TypographyVariantsGrid />\n\n```tsx\n<Divider />\n```\n',
+  );
+
+  expect(sections[0]?.text).toBe('Before.\n\n```tsx\n<Divider />\n```');
+});
+
 describe('parseGuide', () => {
   const guide = parseGuide(source);
 

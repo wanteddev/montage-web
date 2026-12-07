@@ -9,10 +9,13 @@ export type ParsedGuide = {
 
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n?/;
 // The demo source is a template literal, so a backtick inside it is escaped.
-const DEMO = /<Demo\s+code=\{`((?:\\[\s\S]|[^`\\])*)`\}[^>]*\/>/g;
+// Other props (`defaultIsTransparent`) may come before or after `code`.
+const DEMO = /<Demo\b[^>]*?\bcode=\{`((?:\\[\s\S]|[^`\\])*)`\}[^>]*\/>/g;
 const PROPS_TABLE = /<PropsTable\s+component="([^"]+)"[^>]*\/>/g;
 const HEADING = /^(#{2,4})\s+(.+)$/;
 const EXAMPLE_MARKER = /^@@EXAMPLE:(\d+)@@$/;
+// A docs-only widget on its own line (`<TypographyVariantsGrid />`) renders nothing here.
+const DOCS_WIDGET = /^<[A-Z]\w*\b[^>]*\/>$/;
 
 const parseFrontmatter = (source: string) => {
   const frontmatter: Record<string, string | undefined> = {};
@@ -104,6 +107,8 @@ export const parseGuide = (source: string): ParsedGuide => {
       currentExamples.push(examples[Number(example[1])]!);
       continue;
     }
+
+    if (!inCodeFence && DOCS_WIDGET.test(line.trim())) continue;
 
     current.lines.push(line);
   }
