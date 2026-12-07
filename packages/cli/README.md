@@ -85,16 +85,16 @@ montage doctor                           # check the install (see below)
 
 `montage doctor` checks the install and prints a fix for each problem. It needs no login.
 
-| Check             | Result | Condition                                                                                       |
-| ----------------- | ------ | ----------------------------------------------------------------------------------------------- |
-| `core`            | fail   | `@montage-ui/core` is not installed                                                             |
-| `manifest`        | fail   | The installed core ships no manifest (earlier than 4.5.0), or a schema newer than the CLI reads |
-| `manifest`        | warn   | The manifest was written for another version than the package                                   |
-| `versions`        | fail   | A `@montage-ui/*` package is at another version than core                                       |
-| `cli`             | warn   | The CLI is not a project dependency, its bin is not linked, or it is not at core's version      |
-| `package-manager` | warn   | Lockfiles of more than one package manager                                                      |
-| `agent-docs`      | warn   | No Montage block, or one that differs from what `init` would write now                          |
-| `login`           | warn   | Not signed in                                                                                   |
+| Check             | Result | Condition                                                                                         |
+| ----------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| `core`            | fail   | `@montage-ui/core` is not installed                                                               |
+| `manifest`        | fail   | The installed core ships no manifest (earlier than 4.5.0), or a schema newer than the CLI reads   |
+| `manifest`        | warn   | The manifest was written for another version than the package                                     |
+| `versions`        | fail   | `engine`, `theme`, `icon`, `brand`, `nextjs`, `lottie` or `dummy` is at another version than core |
+| `cli`             | warn   | The CLI is not a project dependency, its bin is not linked, or it is not at core's version        |
+| `package-manager` | warn   | Lockfiles of more than one package manager                                                        |
+| `agent-docs`      | warn   | No Montage block, an incomplete one, or one that differs from what `init` would write now         |
+| `login`           | warn   | Not signed in                                                                                     |
 
 The exit code is 1 when a check fails. Warnings do not change it.
 

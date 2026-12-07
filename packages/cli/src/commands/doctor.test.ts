@@ -91,6 +91,25 @@ describe('doctor', () => {
     expect(check?.message).not.toContain('AGENTS.md');
   });
 
+  it('reports a block that lost its end marker instead of looking past it', () => {
+    const root = createProject();
+    const cwd = path.join(root, 'apps/web');
+
+    fs.mkdirSync(path.join(root, '.git'));
+    write(
+      root,
+      'AGENTS.md',
+      '<!-- MONTAGE:START 4.4.0 -->\n<!-- MONTAGE:END -->',
+    );
+    write(root, 'apps/web/CLAUDE.md', '<!-- MONTAGE:START 4.4.0 -->\nhalf');
+
+    const check = runDoctor(cwd).find((item) => item.id === 'agent-docs');
+
+    expect(check).toMatchObject({ status: 'warn' });
+    expect(check?.message).toContain('Incomplete');
+    expect(check?.message).toContain('apps/web/CLAUDE.md');
+  });
+
   it('fails on a manifest schema newer than this CLI reads', () => {
     const cwd = createProject();
     const indexPath = path.join(

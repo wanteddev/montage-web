@@ -61,7 +61,7 @@ export type InitResult = {
  * its pair, a second block, END before START) would make the replacement span
  * text the project wrote, so the file is left alone.
  */
-const hasBrokenMarkers = (current: string) => {
+export const hasBrokenMarkers = (current: string) => {
   const starts = [...current.matchAll(new RegExp(START.source, 'g'))];
   const ends = current.split(END).length - 1;
 

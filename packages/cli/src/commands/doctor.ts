@@ -12,7 +12,7 @@ import {
   findLockfileConflict,
 } from '../runner';
 
-import { findAgentDocsBlock } from './init';
+import { findAgentDocsBlock, hasBrokenMarkers } from './init';
 
 import type { CommandFormat } from '../runner';
 
@@ -77,16 +77,40 @@ const findInstalled = (cwd: string, name: string) => {
  * folder that has any, no further up than the repository root. A folder can
  * hold one in AGENTS.md and another in CLAUDE.md, and both have to be current.
  */
-const findAgentBlocks = (cwd: string) => {
+type AgentBlock = {
+  file: string;
+  /** A marker without its pair, or more than one block. */
+  broken: boolean;
+  text?: string;
+  version?: string;
+};
+
+const findAgentBlocks = (cwd: string): Array<AgentBlock> => {
   for (const directory of ancestors(cwd)) {
-    const blocks = AGENT_FILES.flatMap((file) => {
+    const blocks = AGENT_FILES.flatMap((file): Array<AgentBlock> => {
       const filePath = path.join(directory, file);
-      const text = fs.existsSync(filePath)
-        ? findAgentDocsBlock(fs.readFileSync(filePath, 'utf-8'))
-        : undefined;
+
+      if (!fs.existsSync(filePath)) return [];
+
+      const content = fs.readFileSync(filePath, 'utf-8');
+
+      // A marker without its pair is still read by an agent, and `init`
+      // refuses to touch it, so it is reported rather than passed over.
+      if (hasBrokenMarkers(content)) {
+        return [{ file: filePath, broken: true }];
+      }
+
+      const text = findAgentDocsBlock(content);
 
       return text
-        ? [{ file: filePath, text, version: text.match(BLOCK_START)?.[1] }]
+        ? [
+            {
+              file: filePath,
+              broken: false,
+              text,
+              version: text.match(BLOCK_START)?.[1],
+            },
+          ]
         : [];
     });
 
@@ -239,10 +263,13 @@ export const runDoctor = (
   // With the block `init` would write, a block is current only when it is
   // that text: the same test as `init --check`. Without it, the version the
   // block was stamped with is all there is to compare.
-  const stale = blocks.filter((block) =>
-    expectedBlock
-      ? block.text !== expectedBlock
-      : block.version !== documentedVersion,
+  const broken = blocks.filter((block) => block.broken);
+  const stale = blocks.filter(
+    (block) =>
+      !block.broken &&
+      (expectedBlock
+        ? block.text !== expectedBlock
+        : block.version !== documentedVersion),
   );
 
   if (blocks.length === 0) {
@@ -251,6 +278,13 @@ export const runDoctor = (
       status: 'warn',
       message: 'No Montage block in AGENTS.md or CLAUDE.md.',
       fix: `Run \`${command('init')}\`.`,
+    });
+  } else if (broken.length > 0) {
+    checks.push({
+      id: 'agent-docs',
+      status: 'warn',
+      message: `Incomplete or repeated Montage block: ${broken.map((block) => block.file).join(', ')}.`,
+      fix: `Keep exactly one \`<!-- MONTAGE:START … -->\` … \`<!-- MONTAGE:END -->\` pair, or remove the markers, then run \`${command('init')}\`.`,
     });
   } else if (stale.length > 0) {
     checks.push({

@@ -32,8 +32,9 @@ First check the installed `@montage-ui/core` version. The CLI needs 4.5.0 or lat
 
 Then:
 
-- **The block exists and its first line names the installed core version.** Follow the block and go to step 3. Its commands already start the right way for the project.
-- **The block exists but names another version.** It is stale. Run `<run> init` to rewrite it, then follow it.
+- **A block exists.** Run `<run> init --check`. It needs no login and compares the block with what `init` would write now, so it catches a core upgrade and a change of package manager alike.
+  - It passes: follow the block and go to step 3. Its commands already start the right way for the project.
+  - It fails with `ERR_AGENT_DOCS_STALE`: run `<run> init` to rewrite the block, then follow it.
 - **There is no block.** Set the project up:
   1. Ask the user first. Setup adds a dev dependency and writes to `AGENTS.md` or `CLAUDE.md`. If they decline, use the "CLI not installed" form of `<run>` and go to step 3.
   2. Add `@montage-ui/cli` as a dev dependency at the same version as core, pinned exactly when core is.
