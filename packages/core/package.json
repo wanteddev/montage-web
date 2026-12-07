@@ -20,6 +20,7 @@
       "types": "./dist/theme.css.d.ts",
       "default": "./dist/theme.css"
     },
+    "./manifest/*.json": "./dist/manifest/*.json",
     "./reset.css": {
       "types": "./dist/reset.css.d.ts",
       "default": "./dist/reset.css"
@@ -36,7 +37,7 @@
     }
   },
   "scripts": {
-    "build": "tsc --noEmit && tsdown && node scripts/build.mjs",
+    "build": "tsc --noEmit && tsdown && node scripts/build.mjs && pnpm --filter @montage-ui/api-generator run build:manifest",
     "watch": "tsdown --watch && node scripts/build.mjs"
   },
   "license": "MIT",
@@ -94,6 +95,18 @@
     },
     "@types/react-dom": {
       "optional": true
+    }
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "inputs": [
+          "default",
+          "^default",
+          "{workspaceRoot}/docs/data/**/*",
+          "{workspaceRoot}/scripts/api-generator/src/**/*"
+        ]
+      }
     }
   }
 }
