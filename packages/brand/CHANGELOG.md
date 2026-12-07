@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.5.0-alpha.0](https://github.com/wanteddev/montage-web/compare/v4.4.0...v4.5.0-alpha.0) (2026-12-07)
+
+**Note:** Version bump only for package @montage-ui/brand
+
 # [4.4.0](https://github.com/wanteddev/montage-web/compare/v4.3.2...v4.4.0) (2026-11-23)
 
 **Note:** Version bump only for package @montage-ui/brand
