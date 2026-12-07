@@ -86,6 +86,25 @@ describe('component', () => {
     expect(searchComponents(manifest, 'bottom sheet')[0]?.name).toBe('Modal');
   });
 
+  it('finds a component by a keyword, in Korean with a particle attached', () => {
+    const top = (query: string) => searchComponents(manifest, query)[0];
+
+    expect(top('팝업')).toMatchObject({
+      name: 'Modal',
+      matched: 'keyword 팝업',
+    });
+    expect(top('팝업을')?.name).toBe('Modal');
+    expect(top('바텀시트로')?.name).toBe('Modal');
+    expect(top('dialog')?.name).toBe('Modal');
+    expect(top('하단 시트')).toMatchObject({
+      name: 'Modal',
+      matched: 'keyword 하단 시트',
+    });
+    // A word cut short must not match as a part of another keyword.
+    expect(searchComponents(manifest, '텀시트로')).toEqual([]);
+    expect(searchComponents(manifest, '없는단어')).toEqual([]);
+  });
+
   it('ranks a name match above a guide match', () => {
     expect(
       searchComponents(manifest, 'button').map((result) => result.name),

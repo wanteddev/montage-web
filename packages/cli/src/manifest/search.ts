@@ -16,6 +16,84 @@ export type SearchResult = {
 
 const normalize = (value: string) => value.toLowerCase().replace(/[\s_-]/g, '');
 
+const HANGUL = /[가-힣]/;
+
+/**
+ * A word as typed and, for Korean, without its last one or two syllables.
+ * Korean words arrive with a particle or suffix attached ("검색창을", "토글이"),
+ * so a word that matches nothing is tried again shorter, for fewer points.
+ */
+const stems = (term: string): Array<[stem: string, weight: number]> => {
+  if (!HANGUL.test(term) || term.length < 3) return [[term, 1]];
+
+  return [
+    [term, 1],
+    [term.slice(0, -1), 0.6],
+    ...(term.length > 3
+      ? ([[term.slice(0, -2), 0.4]] as Array<[string, number]>)
+      : []),
+  ];
+};
+
+/**
+ * How well one query word matches a list of keywords: the keyword itself,
+ * then a keyword that contains the word, then a word that contains a keyword
+ * ("자동완성기능" for 자동완성).
+ */
+const matchKeyword = (
+  keywords: Array<string> | undefined,
+  term: string,
+): { points: number; keyword: string } | undefined => {
+  if (!keywords?.length) return undefined;
+
+  const candidates = keywords.map((keyword) => ({
+    keyword,
+    compact: normalize(keyword),
+  }));
+
+  for (const [stem, weight] of stems(normalize(term))) {
+    const exact = candidates.find((item) => item.compact === stem);
+
+    if (exact) return { points: 90 * weight, keyword: exact.keyword };
+
+    // Only the word as typed may be a part of a keyword. A shortened one
+    // is short enough to sit inside unrelated words ("스크" in 마스크).
+    const contains =
+      weight === 1
+        ? candidates.find((item) => item.compact.includes(stem))
+        : undefined;
+
+    if (contains) return { points: 45, keyword: contains.keyword };
+
+    const contained = candidates.find(
+      (item) => item.compact.length > 1 && stem.includes(item.compact),
+    );
+
+    if (contained) return { points: 40 * weight, keyword: contained.keyword };
+  }
+
+  return undefined;
+};
+
+/** A keyword of several words ("날짜 선택") that the query spells out in full. */
+const matchKeywordPhrase = (
+  keywords: Array<string> | undefined,
+  query: string,
+) =>
+  keywords?.find(
+    (keyword) =>
+      /\s/.test(keyword) && normalize(query).includes(normalize(keyword)),
+  );
+
+/** Whether a description has the word, tried shorter for Korean as `stems` does. */
+const matchDescription = (description: string | undefined, term: string) => {
+  const text = description?.toLowerCase();
+
+  if (!text) return 0;
+
+  return stems(term).find(([stem]) => text.includes(stem))?.[1] ?? 0;
+};
+
 /** Finds the component that owns `name`, whether it is the component or one of its exports. */
 export const findComponent = (
   manifest: Manifest,
@@ -138,6 +216,10 @@ export const searchComponents = (
 
     if (phraseGuide) award(80, `guide ${phraseGuide.title}`);
 
+    const keywordPhrase = matchKeywordPhrase(entry.keywords, query);
+
+    if (keywordPhrase) award(90, `keyword ${keywordPhrase}`);
+
     for (const term of terms) {
       const compact = normalize(term);
       const name = normalize(entry.name);
@@ -154,8 +236,11 @@ export const searchComponents = (
 
       if (entry.category?.includes(term))
         award(15, `category ${entry.category}`);
-      if (entry.description?.toLowerCase().includes(term))
-        award(15, 'description');
+      const keyword = matchKeyword(entry.keywords, term);
+
+      if (keyword) award(keyword.points, `keyword ${keyword.keyword}`);
+
+      award(15 * matchDescription(entry.description, term), 'description');
 
       const guide = component.guides.find(
         (item) =>
@@ -216,9 +301,13 @@ export const searchComponents = (
       if (exact) award(100, `name ${exact}`);
       else if (partial) award(40, `name ${partial}`);
 
-      if (entry.description?.toLowerCase().includes(term)) {
-        award(15, 'description');
-      }
+      const keyword = matchKeyword(entry.keywords, term);
+
+      if (keyword) award(keyword.points, `keyword ${keyword.keyword}`);
+
+      const described = matchDescription(entry.description, term);
+
+      if (described > 0) award(15 * described, 'description');
 
       const section = utility.sections.find(
         (item) =>

@@ -35,6 +35,8 @@ export type ManifestGuide = {
   description?: string;
   /** Docs path relative to the versioned docs base URL. */
   path: string;
+  /** Words the guide is found by besides its title, in Korean and English. */
+  keywords?: Array<string>;
   sections: Array<ManifestSection>;
 };
 
@@ -63,6 +65,7 @@ export type ManifestUtility = {
   path: string;
   /** Every identifier the guide documents, e.g. Media covers `respondTo`. */
   names: Array<string>;
+  keywords?: Array<string>;
   sections: Array<ManifestSection>;
 };
 
@@ -72,6 +75,7 @@ export type ManifestUtilityEntry = {
   kind: ManifestUtilityKind;
   description?: string;
   names: Array<string>;
+  keywords?: Array<string>;
 };
 
 export type ManifestToken = {
@@ -195,6 +199,8 @@ export type ManifestIndexEntry = {
   category?: string;
   description?: string;
   exports: Array<string>;
+  /** The keywords of every guide the component owns. */
+  keywords?: Array<string>;
 };
 
 export type ManifestIndex = {

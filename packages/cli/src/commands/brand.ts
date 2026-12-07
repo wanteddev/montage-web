@@ -48,7 +48,8 @@ const searchDocumented = (
 
   return items.flatMap((item) => {
     const name = item.name.toLowerCase();
-    const words = item.description.toLowerCase().split(/\W+/);
+    // Split on anything that is not a letter or digit of any script, so Korean words stay whole.
+    const words = item.description.toLowerCase().split(/[^\p{L}\p{N}]+/u);
     let score = 0;
     let matched = '';
 
