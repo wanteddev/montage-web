@@ -101,6 +101,45 @@ export type ManifestTokenGroupEntry = Omit<ManifestTokenGroup, 'tokens'> & {
   count: number;
 };
 
+export type ManifestIcon = {
+  /** The export name, e.g. `IconTrash`. */
+  name: string;
+  /** When to use the icon. */
+  description?: string;
+  /** Words the icon is found by, in Korean and English. */
+  keywords: Array<string>;
+  /** How it is drawn, e.g. `Outlined` or `Solid`. */
+  style?: string;
+};
+
+/** The icon manifest `@montage-ui/icon` ships in `dist/manifest/icons.json`. */
+export type ManifestIcons = {
+  schemaVersion: number;
+  version: string;
+  package: string;
+  icons: Array<ManifestIcon>;
+};
+
+export type ManifestBrandAsset = {
+  name: string;
+  /** The package that exports it: the symbol mark ships with the icons. */
+  package: string;
+  description: string;
+  /** What must hold wherever the asset is used. */
+  guidelines: Array<string>;
+  examples: Array<string>;
+  /** Absent for an asset another package exports. */
+  props?: Array<ManifestProp>;
+};
+
+/** The brand manifest `@montage-ui/brand` ships in `dist/manifest/brand.json`. */
+export type ManifestBrand = {
+  schemaVersion: number;
+  version: string;
+  package: string;
+  assets: Array<ManifestBrandAsset>;
+};
+
 export type ManifestIndexEntry = {
   name: string;
   slug: string;
