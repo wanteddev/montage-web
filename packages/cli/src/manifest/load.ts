@@ -183,6 +183,22 @@ const openPackageManifest = <
   return { index, directory };
 };
 
+/** A detail file the index names. One that is missing means a broken install, not a fault of the CLI. */
+const readDetail = <T>(
+  packageName: string,
+  version: string,
+  filePath: string,
+): T => {
+  if (!fs.existsSync(filePath)) {
+    throw new CliError(
+      'ERR_MANIFEST_NOT_FOUND',
+      `${packageName}@${version} lists ${path.basename(filePath)} in its manifest but does not ship it. Reinstall ${packageName}.`,
+    );
+  }
+
+  return readJson<T>(filePath);
+};
+
 export const loadIconManifest = (cwd: string): ManifestIcons => {
   const { index, directory } = openPackageManifest<ManifestIconIndex>(
     cwd,
@@ -192,8 +208,11 @@ export const loadIconManifest = (cwd: string): ManifestIcons => {
 
   return {
     ...index,
-    icons: readJson<ManifestIconDetails>(path.join(directory, 'icons.json'))
-      .icons,
+    icons: readDetail<ManifestIconDetails>(
+      ICON_PACKAGE,
+      index.version,
+      path.join(directory, 'icons.json'),
+    ).icons,
   };
 };
 
@@ -207,7 +226,9 @@ export const loadBrandManifest = (cwd: string): ManifestBrand => {
   return {
     ...index,
     assets: index.assets.map(({ slug }) =>
-      readJson<ManifestDocumentedComponent>(
+      readDetail<ManifestDocumentedComponent>(
+        BRAND_PACKAGE,
+        index.version,
         path.join(directory, 'assets', `${slug}.json`),
       ),
     ),
@@ -224,7 +245,9 @@ export const loadDummyManifest = (cwd: string): ManifestDummy => {
   return {
     ...index,
     components: index.components.map(({ slug }) =>
-      readJson<ManifestDocumentedComponent>(
+      readDetail<ManifestDocumentedComponent>(
+        DUMMY_PACKAGE,
+        index.version,
         path.join(directory, 'components', `${slug}.json`),
       ),
     ),

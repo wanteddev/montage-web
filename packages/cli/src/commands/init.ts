@@ -16,6 +16,10 @@ const START = /<!-- MONTAGE:START[^>]*-->/;
 const END = '<!-- MONTAGE:END -->';
 const BLOCK = new RegExp(`${START.source}[\\s\\S]*?${END}`);
 
+/** The managed block of an agent file, as it stands in the file. */
+export const findAgentDocsBlock = (content: string) =>
+  content.match(BLOCK)?.[0];
+
 /**
  * The guidance block `montage init` keeps in a project's agent files. It is
  * regenerated from the installed core, so re-running init after an upgrade

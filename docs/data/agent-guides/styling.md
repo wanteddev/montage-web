@@ -65,10 +65,14 @@ export const wrapperStyle = (theme: Theme) => css`
 
 ## ScrollArea with rounded corners
 
-When a `ScrollArea` has a border radius, keep the scrollbar inside the corners:
+When a `ScrollArea` has a border radius, keep each scrollbar inside the corners:
 
 ```css
-[data-role='scroll-area-bar-wrapper'] {
+[data-role='scroll-area-vertical-bar'] [data-role='scroll-area-bar-wrapper'] {
   padding-block: <radius>;
+}
+
+[data-role='scroll-area-horizontal-bar'] [data-role='scroll-area-bar-wrapper'] {
+  padding-inline: <radius>;
 }
 ```

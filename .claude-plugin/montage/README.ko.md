@@ -18,7 +18,7 @@
 
 - 프로젝트의 `@montage-ui/core`가 4.5.0 이상이어야 합니다. 이전 버전에는 매니페스트가 없습니다.
 - `@montage-ui/cli`를 core와 같은 버전으로 devDependency에 추가합니다.
-- `@wantedlab.com` 구글 계정이 필요합니다. 처음 조회하기 전에 `montage login`을 한 번 실행합니다.
+- `@wantedlab.com` 구글 계정이 필요합니다. 처음 조회하기 전에 한 번 로그인합니다. `pnpm exec montage login`, `yarn montage login`, `npx @montage-ui/cli login` 중 프로젝트에 맞는 명령을 씁니다.
 
 ## Skill: montage
 

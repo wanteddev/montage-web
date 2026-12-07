@@ -89,29 +89,67 @@ const decideIn = (
   return configured.length === 1 ? configured[0] : 'ambiguous';
 };
 
+/** Whether `directory` is the root of a workspace: packages below it install from here. */
+const isWorkspaceRoot = (directory: string) => {
+  if (hasAny(directory, ['pnpm-workspace.yaml'])) return true;
+
+  try {
+    return Boolean(
+      (
+        JSON.parse(
+          fs.readFileSync(path.join(directory, 'package.json'), 'utf-8'),
+        ) as { workspaces?: unknown }
+      ).workspaces,
+    );
+  } catch {
+    return false;
+  }
+};
+
 /**
- * The package manager of the project `cwd` belongs to. The nearest directory
- * with an answer decides, so a workspace package follows its workspace root.
+ * The directory that decides the package manager for `cwd`, and what it says.
+ *
+ * The nearest directory with an answer decides, unless that answer is only a
+ * lockfile and a workspace root above has one too. A stray `install` in a
+ * workspace package leaves a lockfile there, and it must not outvote the root
+ * the package installs from. A nested project with no workspace root above
+ * keeps its own answer.
  */
+const findDecision = (cwd: string) => {
+  const directories = ancestors(cwd);
+  const nearest = directories.find(
+    (directory) => decideIn(directory) !== undefined,
+  );
+
+  if (!nearest) return undefined;
+
+  const root = declaredManager(nearest)
+    ? undefined
+    : directories
+        .slice(directories.indexOf(nearest) + 1)
+        .find(
+          (directory) =>
+            isWorkspaceRoot(directory) && decideIn(directory) !== undefined,
+        );
+  const directory = root ?? nearest;
+
+  return { directory, decision: decideIn(directory)! };
+};
+
+/** The package manager of the project `cwd` belongs to. */
 export const detectPackageManager = (
   cwd: string,
 ): PackageManager | undefined => {
-  for (const directory of ancestors(cwd)) {
-    const decision = decideIn(directory);
+  const found = findDecision(cwd);
 
-    if (decision) return decision === 'ambiguous' ? undefined : decision;
-  }
-
-  return undefined;
+  return !found || found.decision === 'ambiguous' ? undefined : found.decision;
 };
 
 /** The directory whose lockfiles name more than one package manager with nothing to settle it. */
 export const findLockfileConflict = (cwd: string) => {
-  const deciding = ancestors(cwd).find(
-    (directory) => decideIn(directory) !== undefined,
-  );
+  const found = findDecision(cwd);
 
-  return deciding && decideIn(deciding) === 'ambiguous' ? deciding : undefined;
+  return found?.decision === 'ambiguous' ? found.directory : undefined;
 };
 
 /** Whether a runner started in `cwd` finds this CLI's bin, there or in a workspace root above. */

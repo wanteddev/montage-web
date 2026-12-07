@@ -27,6 +27,7 @@ export const overlayStyle = (theme: Theme) => css`
     position: absolute;
     inset: 0;
     border-radius: inherit;
+    pointer-events: none;
     background-color: ${theme.semantic.surface.neutral.secondary};
     opacity: ${theme.opacity[8]};
   }

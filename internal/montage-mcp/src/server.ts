@@ -64,6 +64,12 @@ const TOOL_OF: Record<string, string> = {
   dummy: 'list_dummy_components',
 };
 
+/** The CLI's flags, as the inputs of the tool that takes the same choices. */
+const toToolInputs = (text: string) =>
+  text
+    .replaceAll('--section <title>', 'the `section` input')
+    .replaceAll('--detail full', 'the `detail` input set to "full"');
+
 const toolHint: CommandFormat = (rest) => {
   const [command = '', ...args] = rest.split(' ');
   const tool =
@@ -358,17 +364,19 @@ The following list of coding guidelines must be followed:
       let text: string;
 
       try {
-        text = getComponents(manifest, [name], toolHint)
-          .map((answer) =>
-            renderComponent(
-              answer,
-              manifest.index.version,
-              detail ?? 'full',
-              section,
-              toolHint,
-            ),
-          )
-          .join('\n\n');
+        text = toToolInputs(
+          getComponents(manifest, [name], toolHint)
+            .map((answer) =>
+              renderComponent(
+                answer,
+                manifest.index.version,
+                detail ?? 'full',
+                section,
+                toolHint,
+              ),
+            )
+            .join('\n\n'),
+        );
       } catch (error) {
         if (!(error instanceof CliError)) throw error;
 
@@ -377,7 +385,10 @@ The following list of coding guidelines must be followed:
             {
               type: 'text',
               text: `${
-                error.code === 'ERR_UNKNOWN_SECTION'
+                // A section that does not exist, or a name that is a hook or
+                // utility, already says what to do next.
+                error.code === 'ERR_UNKNOWN_SECTION' ||
+                error.message.includes('not a component')
                   ? error.message
                   : `There is no component named \`${name}\` in the @montage-ui/core package.`
               }${

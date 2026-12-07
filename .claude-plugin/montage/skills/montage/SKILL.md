@@ -11,11 +11,7 @@ Never guess a prop. Do not read the package's files in `node_modules` in place o
 
 ## 1. Find how to run the CLI
 
-**If the project has a Montage block**, follow that block and skip to step 3. The block sits between `<!-- MONTAGE:START … -->` and `<!-- MONTAGE:END -->` in `AGENTS.md` or `CLAUDE.md`. Look in the folder of the package that depends on `@montage-ui/core` and in the repository root. Its commands already start the right way for the project.
-
-If the version in the block's first line is not the installed `@montage-ui/core` version, the block is stale. Run `init` again (step 2) before you rely on it.
-
-**Otherwise**, `<run>` below stands for:
+`<run>` below stands for the command that starts the CLI in this project:
 
 | The project uses | CLI installed in the project | CLI not installed                         |
 | ---------------- | ---------------------------- | ----------------------------------------- |
@@ -28,16 +24,23 @@ Never run `npx montage`. The bare name `montage` is an unrelated package on the 
 
 Commands the CLI prints, in hints and in errors, already start the right way. Copy them as printed.
 
-## 2. Set the project up once
+## 2. Check the project's Montage block
 
-Do this when the project has `@montage-ui/core` but no Montage block.
+`montage init` writes a Montage block for the project. It sits between `<!-- MONTAGE:START … -->` and `<!-- MONTAGE:END -->` in `AGENTS.md` or `CLAUDE.md`. Look in the folder of the package that depends on `@montage-ui/core` and in the repository root.
 
-Ask the user first. Setup adds a dev dependency and writes to `AGENTS.md` or `CLAUDE.md`. If they decline, use the "CLI not installed" form of `<run>` and go to step 3.
+First check the installed `@montage-ui/core` version. The CLI needs 4.5.0 or later, and a 4.5.0 prerelease such as `4.5.0-alpha.0` counts. If core is older (4.4.x or below), stop and tell the user. No CLI version matches it, and core has to be upgraded first.
 
-1. Check the installed `@montage-ui/core` version. If it is below 4.5.0, stop and tell the user. No CLI version matches it, and core has to be upgraded first.
-2. Add `@montage-ui/cli` as a dev dependency at the same version as core, pinned exactly when core is.
-3. Run `<run> init`. It needs a signed-in session (see step 4). It writes the block into `AGENTS.md`, and into `CLAUDE.md` as well when Claude Code would otherwise not read `AGENTS.md`.
-4. Follow the block from then on.
+Then:
+
+- **The block exists and its first line names the installed core version.** Follow the block and go to step 3. Its commands already start the right way for the project.
+- **The block exists but names another version.** It is stale. Run `<run> init` to rewrite it, then follow it.
+- **There is no block.** Set the project up:
+  1. Ask the user first. Setup adds a dev dependency and writes to `AGENTS.md` or `CLAUDE.md`. If they decline, use the "CLI not installed" form of `<run>` and go to step 3.
+  2. Add `@montage-ui/cli` as a dev dependency at the same version as core, pinned exactly when core is.
+  3. Run `<run> init`. It writes the block into `AGENTS.md`, and into `CLAUDE.md` as well when Claude Code would otherwise not read `AGENTS.md`.
+  4. Follow the block from then on.
+
+`<run> init` needs a signed-in session (see step 4).
 
 ## 3. Look things up, then build
 

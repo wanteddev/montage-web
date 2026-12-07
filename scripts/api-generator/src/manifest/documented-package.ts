@@ -30,13 +30,13 @@ export const writeDocumentedPackageManifest = (
   // barrels; the folder's file is the one that holds the JSDoc.
   const components = parser
     .parse(
-      parser
-        .getExportedItems()
-        .filter((item) =>
-          path
-            .relative(componentsDirectory, item.filePath)
-            .match(/^[^./][^/]*\/index\.tsx$/),
-        ),
+      parser.getExportedItems().filter((item) =>
+        path
+          .relative(componentsDirectory, item.filePath)
+          // `path.relative` answers with backslashes on Windows.
+          .replaceAll(path.sep, '/')
+          .match(/^[^./][^/]*\/index\.tsx$/),
+      ),
     )
     .filter(
       (component, index, all) =>

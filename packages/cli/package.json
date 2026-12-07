@@ -22,7 +22,7 @@
   "scripts": {
     "watch": "tsdown --watch",
     "build": "tsc --noEmit && tsdown",
-    "sync:skill": "node scripts/sync-skill.mjs"
+    "sync:skill": "pnpm run build && node scripts/sync-skill.mjs"
   },
   "license": "MIT",
   "homepage": "https://montage.wanted.co.kr",

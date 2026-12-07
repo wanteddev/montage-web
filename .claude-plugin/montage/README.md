@@ -18,7 +18,7 @@ Claude Code plugin with one skill. The skill makes a coding agent look up Montag
 
 - `@montage-ui/core` 4.5.0 or later in the project. Earlier versions do not include the manifest.
 - `@montage-ui/cli` as a dev dependency, at the same version as core.
-- A `@wantedlab.com` Google account. Run `montage login` once before the first lookup.
+- A `@wantedlab.com` Google account. Sign in once before the first lookup: `pnpm exec montage login`, `yarn montage login`, or `npx @montage-ui/cli login`.
 
 ## Skill: montage
 

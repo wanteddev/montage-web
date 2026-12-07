@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { version as cliVersion } from '../../package.json';
 import { readCredentials } from '../auth/credentials';
+import { MANIFEST_SCHEMA_VERSION } from '../manifest/types';
 import {
   ancestors,
   bareCommand,
@@ -10,6 +11,8 @@ import {
   detectPackageManager,
   findLockfileConflict,
 } from '../runner';
+
+import { findAgentDocsBlock } from './init';
 
 import type { CommandFormat } from '../runner';
 
@@ -37,15 +40,16 @@ const RUNTIME = [
 const AGENT_FILES = ['AGENTS.md', 'CLAUDE.md'];
 const BLOCK_START = /<!-- MONTAGE:START (\S+)/;
 
-const readVersion = (packagePath: string) => {
+const readJson = <T>(filePath: string): T | undefined => {
   try {
-    return (
-      JSON.parse(fs.readFileSync(packagePath, 'utf-8')) as { version?: string }
-    ).version;
+    return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as T;
   } catch {
     return undefined;
   }
 };
+
+const readVersion = (packagePath: string) =>
+  readJson<{ version?: string }>(packagePath)?.version;
 
 /** Looked up as the package manager links it for the project, not through core's own dependencies. */
 const findInstalled = (cwd: string, name: string) => {
@@ -68,25 +72,29 @@ const findInstalled = (cwd: string, name: string) => {
   return undefined;
 };
 
-/** Agents read the docs between the folder they work in and the repository root. */
-const findAgentBlock = (cwd: string) => {
+/**
+ * The Montage blocks an agent working in `cwd` reads: those of the nearest
+ * folder that has any, no further up than the repository root. A folder can
+ * hold one in AGENTS.md and another in CLAUDE.md, and both have to be current.
+ */
+const findAgentBlocks = (cwd: string) => {
   for (const directory of ancestors(cwd)) {
-    for (const file of AGENT_FILES) {
+    const blocks = AGENT_FILES.flatMap((file) => {
       const filePath = path.join(directory, file);
+      const text = fs.existsSync(filePath)
+        ? findAgentDocsBlock(fs.readFileSync(filePath, 'utf-8'))
+        : undefined;
 
-      if (!fs.existsSync(filePath)) continue;
+      return text
+        ? [{ file: filePath, text, version: text.match(BLOCK_START)?.[1] }]
+        : [];
+    });
 
-      const version = fs
-        .readFileSync(filePath, 'utf-8')
-        .match(BLOCK_START)?.[1];
-
-      if (version) return { file: filePath, version };
-    }
-
-    if (fs.existsSync(path.join(directory, '.git'))) return undefined;
+    if (blocks.length > 0) return blocks;
+    if (fs.existsSync(path.join(directory, '.git'))) return [];
   }
 
-  return undefined;
+  return [];
 };
 
 /**
@@ -97,6 +105,8 @@ const findAgentBlock = (cwd: string) => {
 export const runDoctor = (
   cwd: string,
   command: CommandFormat = bareCommand,
+  /** The block `init` would write here now; absent when it cannot be worked out. */
+  expectedBlock?: string,
 ): Array<Check> => {
   const checks: Array<Check> = [];
   const core = findInstalled(cwd, CORE);
@@ -118,9 +128,10 @@ export const runDoctor = (
     message: `${CORE}@${core.version}`,
   });
 
-  const manifestVersion = readVersion(
+  const manifestIndex = readJson<{ version?: string; schemaVersion?: number }>(
     path.join(core.directory, 'dist/manifest/index.json'),
   );
+  const manifestVersion = manifestIndex?.version;
 
   if (!manifestVersion) {
     checks.push({
@@ -128,6 +139,13 @@ export const runDoctor = (
       status: 'fail',
       message: `${CORE}@${core.version} ships no manifest, so nothing can be looked up.`,
       fix: `Upgrade ${CORE} to 4.5.0 or later.`,
+    });
+  } else if ((manifestIndex.schemaVersion ?? 0) > MANIFEST_SCHEMA_VERSION) {
+    checks.push({
+      id: 'manifest',
+      status: 'fail',
+      message: `${CORE}@${core.version} ships manifest schema ${manifestIndex.schemaVersion}, newer than this CLI (${cliVersion}) reads.`,
+      fix: `Upgrade ${CLI} to ${core.version}.`,
     });
   } else if (manifestVersion !== core.version) {
     // Only a build that skipped the manifest step leaves the two apart.
@@ -152,9 +170,10 @@ export const runDoctor = (
   const apart = RUNTIME.flatMap((name) => {
     const installed = findInstalled(cwd, `${SCOPE}/${name}`);
 
-    return installed?.version && installed.version !== core.version
-      ? [`${SCOPE}/${name}@${installed.version}`]
-      : [];
+    if (!installed || installed.version === core.version) return [];
+
+    // Installed with a package.json that cannot be read is not a match.
+    return [`${SCOPE}/${name}@${installed.version ?? 'unreadable version'}`];
   });
 
   checks.push(
@@ -174,12 +193,19 @@ export const runDoctor = (
 
   const cli = findInstalled(cwd, CLI);
 
-  if (!cli?.version || !binResolves(cwd)) {
+  if (!cli) {
     checks.push({
       id: 'cli',
       status: 'warn',
       message: `${CLI} is not a dependency of this project; this run used ${cliVersion}.`,
       fix: `Add ${CLI}@${core.version} as a dev dependency so every run uses the project's version.`,
+    });
+  } else if (!binResolves(cwd)) {
+    checks.push({
+      id: 'cli',
+      status: 'warn',
+      message: `${CLI} is installed but its \`montage\` bin is not linked in node_modules/.bin.`,
+      fix: 'Reinstall the dependencies of the project.',
     });
   } else if (cli.version !== core.version) {
     checks.push({
@@ -209,24 +235,36 @@ export const runDoctor = (
         },
   );
 
-  const block = findAgentBlock(cwd);
+  const blocks = findAgentBlocks(cwd);
+  // With the block `init` would write, a block is current only when it is
+  // that text: the same test as `init --check`. Without it, the version the
+  // block was stamped with is all there is to compare.
+  const stale = blocks.filter((block) =>
+    expectedBlock
+      ? block.text !== expectedBlock
+      : block.version !== documentedVersion,
+  );
 
-  if (!block) {
+  if (blocks.length === 0) {
     checks.push({
       id: 'agent-docs',
       status: 'warn',
       message: 'No Montage block in AGENTS.md or CLAUDE.md.',
       fix: `Run \`${command('init')}\`.`,
     });
-  } else if (block.version !== documentedVersion) {
+  } else if (stale.length > 0) {
     checks.push({
       id: 'agent-docs',
       status: 'warn',
-      message: `${block.file} was written for ${block.version}, core is ${documentedVersion}.`,
+      message: `Out of date for ${CORE}@${documentedVersion}: ${stale.map((block) => block.file).join(', ')}.`,
       fix: `Run \`${command('init')}\`.`,
     });
   } else {
-    checks.push({ id: 'agent-docs', status: 'ok', message: block.file });
+    checks.push({
+      id: 'agent-docs',
+      status: 'ok',
+      message: blocks.map((block) => block.file).join(', '),
+    });
   }
 
   const credentials = readCredentials();

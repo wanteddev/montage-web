@@ -24,8 +24,8 @@ import type { DefaultComponentProps } from '@montage-ui/engine';
  * - Do not use it in production. It takes no behavior props (no `onClick`, no
  *   routing, no state). For product code, copy its structure and rebuild it
  *   with your own data, links and handlers on `@montage-ui/core` primitives.
- * - It is meant for viewports below the `sm` breakpoint and does not hide
- *   itself on larger ones. Wrap it when the page also renders `NavBar`.
+ * - It shows only below the `sm` breakpoint and hides itself from `sm` up,
+ *   so it can sit on the same page as `NavBar`.
  *
  * @example
  * ```tsx

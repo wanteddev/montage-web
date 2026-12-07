@@ -85,16 +85,16 @@ montage doctor                           # 설치 상태 점검 (아래 참고)
 
 `montage doctor`는 설치 상태를 점검하고 문제마다 해결 방법을 출력합니다. 로그인 없이 실행됩니다.
 
-| 점검              | 결과 | 조건                                                   |
-| ----------------- | ---- | ------------------------------------------------------ |
-| `core`            | fail | `@montage-ui/core`가 설치되지 않음                     |
-| `manifest`        | fail | 설치된 core에 매니페스트가 없음 (4.5.0 미만)           |
-| `manifest`        | warn | 매니페스트가 패키지와 다른 버전 기준으로 작성됨        |
-| `versions`        | fail | `@montage-ui/*` 패키지 중 core와 버전이 다른 것이 있음 |
-| `cli`             | warn | CLI가 프로젝트 의존성이 아니거나 core와 버전이 다름    |
-| `package-manager` | warn | 여러 패키지 매니저의 lockfile이 함께 있음              |
-| `agent-docs`      | warn | Montage 블록이 없거나 다른 core 버전 기준으로 작성됨   |
-| `login`           | warn | 로그인하지 않음                                        |
+| 점검              | 결과 | 조건                                                                          |
+| ----------------- | ---- | ----------------------------------------------------------------------------- |
+| `core`            | fail | `@montage-ui/core`가 설치되지 않음                                            |
+| `manifest`        | fail | 설치된 core에 매니페스트가 없거나(4.5.0 미만) CLI가 읽지 못하는 새 스키마임   |
+| `manifest`        | warn | 매니페스트가 패키지와 다른 버전 기준으로 작성됨                               |
+| `versions`        | fail | `@montage-ui/*` 패키지 중 core와 버전이 다른 것이 있음                        |
+| `cli`             | warn | CLI가 프로젝트 의존성이 아니거나, bin이 연결되지 않았거나, core와 버전이 다름 |
+| `package-manager` | warn | 여러 패키지 매니저의 lockfile이 함께 있음                                     |
+| `agent-docs`      | warn | Montage 블록이 없거나 지금 `init`이 작성할 내용과 다름                        |
+| `login`           | warn | 로그인하지 않음                                                               |
 
 fail이 하나라도 있으면 종료 코드 1로 끝납니다. warn은 종료 코드를 바꾸지 않습니다.
 
@@ -144,7 +144,7 @@ fail이 하나라도 있으면 종료 코드 1로 끝납니다. warn은 종료 �
 
 ## 매니페스트
 
-각 패키지는 `dist/manifest`에 매니페스트를 포함합니다. `index.json`에 목록이 있고, 상세 내용은 옆의 파일에 있습니다. `<package>/manifest/*.json`으로 import할 수도 있습니다.
+각 패키지는 `dist/manifest`에 매니페스트를 포함합니다. `index.json`에 목록이 있고, 상세 내용은 옆의 파일에 있습니다. JSON 파일은 `<package>/manifest/*.json`으로 import할 수도 있습니다. Markdown 가이드는 export하지 않으며 `montage docs <topic>`으로 읽습니다.
 
 | 패키지              | 파일                     | 내용                                       |
 | ------------------- | ------------------------ | ------------------------------------------ |

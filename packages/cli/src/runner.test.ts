@@ -43,6 +43,27 @@ describe('detectPackageManager', () => {
   });
 });
 
+describe('detectPackageManager in a workspace', () => {
+  it('follows the workspace root over a stray lockfile in a package', () => {
+    const root = createTree({
+      'package.json': JSON.stringify({ packageManager: 'pnpm@10.0.0' }),
+      'pnpm-workspace.yaml': '',
+      'apps/web/yarn.lock': '',
+    });
+
+    expect(detectPackageManager(path.join(root, 'apps/web'))).toBe('pnpm');
+  });
+
+  it('keeps the answer of a nested project that is in no workspace', () => {
+    const root = createTree({
+      'pnpm-lock.yaml': '',
+      'examples/app/yarn.lock': '',
+    });
+
+    expect(detectPackageManager(path.join(root, 'examples/app'))).toBe('yarn');
+  });
+});
+
 describe('resolveInvocation', () => {
   it('uses the project runner with the short name when the CLI is installed', () => {
     expect(

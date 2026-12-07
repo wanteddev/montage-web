@@ -39,13 +39,14 @@ export const searchIcons = (
   query: string,
   limit = DEFAULT_LIMIT,
 ): { matches: Array<IconMatch>; total: number } => {
-  const words = query
-    .split(/\s+/)
-    .map((term) => normalize(term).replace(/^icon(?=.)/, ''))
-    .filter(Boolean);
-  // "bookmark icon" asks for a bookmark: the word for the thing itself says nothing.
+  const words = query.split(/\s+/).map(normalize).filter(Boolean);
+  // "bookmark icon" asks for a bookmark: the word for the thing itself says
+  // nothing. It is dropped before `IconTrash` is read as `trash`, or `icons`
+  // would be cut down to a stray `s`.
   const meaningful = words.filter((term) => !NOISE.has(term));
-  const terms = meaningful.length > 0 ? meaningful : words;
+  const terms = (meaningful.length > 0 ? meaningful : words).map((term) =>
+    term.replace(/^icon(?=.)/, ''),
+  );
   const matches: Array<IconMatch> = [];
 
   for (const icon of manifest.icons) {

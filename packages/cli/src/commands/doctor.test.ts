@@ -48,7 +48,11 @@ describe('doctor', () => {
       version: '4.4.0',
     });
     write(cwd, 'node_modules/.bin/montage', '');
-    write(cwd, 'AGENTS.md', '<!-- MONTAGE:START 4.4.0 — managed -->');
+    write(
+      cwd,
+      'AGENTS.md',
+      '<!-- MONTAGE:START 4.4.0 — managed -->\n<!-- MONTAGE:END -->',
+    );
 
     expect(statusOf(cwd)).toMatchObject({ cli: 'ok', 'agent-docs': 'ok' });
   });
@@ -66,6 +70,54 @@ describe('doctor', () => {
     expect(versions?.message).toContain('@montage-ui/icon@4.3.0');
   });
 
+  it('checks every block against what init would write now', () => {
+    const cwd = createProject();
+    const current =
+      '<!-- MONTAGE:START 4.4.0 -->\ncurrent\n<!-- MONTAGE:END -->';
+
+    write(cwd, 'AGENTS.md', current);
+    write(
+      cwd,
+      'CLAUDE.md',
+      '<!-- MONTAGE:START 4.4.0 -->\nother commands\n<!-- MONTAGE:END -->',
+    );
+
+    const check = runDoctor(cwd, undefined, current).find(
+      (item) => item.id === 'agent-docs',
+    );
+
+    expect(check).toMatchObject({ status: 'warn' });
+    expect(check?.message).toContain('CLAUDE.md');
+    expect(check?.message).not.toContain('AGENTS.md');
+  });
+
+  it('fails on a manifest schema newer than this CLI reads', () => {
+    const cwd = createProject();
+    const indexPath = path.join(
+      cwd,
+      'node_modules/@montage-ui/core/dist/manifest/index.json',
+    );
+
+    write(cwd, 'node_modules/@montage-ui/core/dist/manifest/index.json', {
+      ...JSON.parse(fs.readFileSync(indexPath, 'utf-8')),
+      schemaVersion: 99,
+    });
+
+    expect(statusOf(cwd)).toMatchObject({ manifest: 'fail' });
+  });
+
+  it('tells a missing CLI from one whose bin is not linked', () => {
+    const cwd = createProject();
+
+    write(cwd, 'node_modules/@montage-ui/cli/package.json', {
+      version: '4.4.0',
+    });
+
+    expect(runDoctor(cwd).find((item) => item.id === 'cli')?.message).toContain(
+      'not linked',
+    );
+  });
+
   it('fails on a core that ships no manifest', () => {
     const cwd = fs.mkdtempSync('/tmp/montage-doctor-');
 
@@ -79,7 +131,11 @@ describe('doctor', () => {
   it('warns about agent docs written for another version, and stray lockfiles', () => {
     const cwd = createProject();
 
-    write(cwd, 'AGENTS.md', '<!-- MONTAGE:START 4.3.0 — managed -->');
+    write(
+      cwd,
+      'AGENTS.md',
+      '<!-- MONTAGE:START 4.3.0 — managed -->\n<!-- MONTAGE:END -->',
+    );
     write(cwd, 'pnpm-lock.yaml', '');
     write(cwd, 'yarn.lock', '');
 

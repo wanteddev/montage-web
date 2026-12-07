@@ -32,7 +32,7 @@ import {
   renderIconMatches,
   searchIcons,
 } from './commands/icon';
-import { init } from './commands/init';
+import { init, renderAgentDocs } from './commands/init';
 import {
   getTokens,
   listTokenGroups,
@@ -493,8 +493,12 @@ const COMMANDS: Array<Command> = [
     ],
     maxArgs: 0,
     session: false,
-    run: ({ cwd, command }) => {
-      const checks = runDoctor(cwd, command);
+    run: ({ cwd, command, invocation }) => {
+      const checks = runDoctor(
+        cwd,
+        command,
+        optional(() => renderAgentDocs(loadManifest(cwd), invocation)),
+      );
 
       return {
         type: 'doctor',

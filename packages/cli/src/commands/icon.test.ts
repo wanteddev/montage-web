@@ -95,6 +95,7 @@ describe('icon', () => {
   it('reads an export name as its words', () => {
     expect(names('IconTrash')).toEqual(['IconTrash']);
     expect(names('arrow left')).toEqual(['IconArrowLeft']);
+    expect(names('arrow left icons')).toEqual(['IconArrowLeft']);
   });
 
   it('narrows by drawing style, and needs every word to match', () => {
@@ -125,6 +126,11 @@ describe('icon', () => {
     );
 
     install(cwd, '@montage-ui/icon', { 'package.json': { version: '4.4.0' } });
+    expect(caught(() => loadIconManifest(cwd))?.code).toBe(
+      'ERR_MANIFEST_NOT_FOUND',
+    );
+
+    install(cwd, '@montage-ui/icon', { 'dist/manifest/index.json': icons });
     expect(caught(() => loadIconManifest(cwd))?.code).toBe(
       'ERR_MANIFEST_NOT_FOUND',
     );

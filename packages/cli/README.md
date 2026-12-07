@@ -85,16 +85,16 @@ montage doctor                           # check the install (see below)
 
 `montage doctor` checks the install and prints a fix for each problem. It needs no login.
 
-| Check             | Result | Condition                                                     |
-| ----------------- | ------ | ------------------------------------------------------------- |
-| `core`            | fail   | `@montage-ui/core` is not installed                           |
-| `manifest`        | fail   | The installed core ships no manifest (earlier than 4.5.0)     |
-| `manifest`        | warn   | The manifest was written for another version than the package |
-| `versions`        | fail   | A `@montage-ui/*` package is at another version than core     |
-| `cli`             | warn   | The CLI is not a project dependency, or not at core's version |
-| `package-manager` | warn   | Lockfiles of more than one package manager                    |
-| `agent-docs`      | warn   | No Montage block, or one written for another core version     |
-| `login`           | warn   | Not signed in                                                 |
+| Check             | Result | Condition                                                                                       |
+| ----------------- | ------ | ----------------------------------------------------------------------------------------------- |
+| `core`            | fail   | `@montage-ui/core` is not installed                                                             |
+| `manifest`        | fail   | The installed core ships no manifest (earlier than 4.5.0), or a schema newer than the CLI reads |
+| `manifest`        | warn   | The manifest was written for another version than the package                                   |
+| `versions`        | fail   | A `@montage-ui/*` package is at another version than core                                       |
+| `cli`             | warn   | The CLI is not a project dependency, its bin is not linked, or it is not at core's version      |
+| `package-manager` | warn   | Lockfiles of more than one package manager                                                      |
+| `agent-docs`      | warn   | No Montage block, or one that differs from what `init` would write now                          |
+| `login`           | warn   | Not signed in                                                                                   |
 
 The exit code is 1 when a check fails. Warnings do not change it.
 
@@ -144,7 +144,7 @@ A detached process sends it, so the command does not wait for it. Set `MONTAGE_T
 
 ## The manifest
 
-Each package ships its manifest under `dist/manifest`. `index.json` lists what the package has, and the files beside it hold the details. The files are also importable as `<package>/manifest/*.json`.
+Each package ships its manifest under `dist/manifest`. `index.json` lists what the package has, and the files beside it hold the details. The JSON files are also importable as `<package>/manifest/*.json`. The Markdown guides are not exported; read them with `montage docs <topic>`.
 
 | Package             | File                     | Contents                                              |
 | ------------------- | ------------------------ | ----------------------------------------------------- |
