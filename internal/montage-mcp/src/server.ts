@@ -1,30 +1,26 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   CliError,
+  TOKEN_USAGE,
   getComponents,
+  getTokens,
   getUtility,
   listComponents,
+  listTokenGroups,
   listUtilities,
   renderComponent,
   renderComponentList,
+  renderTokenOverview,
+  renderTokens,
   renderUtility,
   renderUtilityList,
   searchComponents,
 } from '@montage-ui/cli';
-import * as cheerio from 'cheerio';
-import TurndownService from 'turndown';
 import * as z from 'zod';
 
 import { version } from '../package.json';
 
-import { DOCS_COLOR_USAGE_URL, DOCS_SELECTOR } from './constants';
-import {
-  getDocsBaseUrl,
-  getGettingStarted,
-  listIcons,
-  listTokens,
-  manifest,
-} from './helpers';
+import { getGettingStarted, listIcons, manifest } from './helpers';
 import { type Platform, trackEvent } from './track';
 
 export type TrackContext = {
@@ -94,20 +90,6 @@ const getServer = ({ transport, platform, trackContext }: GetServerOptions) => {
     return original(toolName, toolConfig, wrapped);
   }) as typeof server.registerTool;
 
-  const turndownService = new TurndownService({
-    headingStyle: 'atx',
-  })
-    .remove((node) => {
-      return [
-        'heading-link-area',
-        'demo-viewport',
-        'demo-toolbar',
-        'route-tab',
-      ].includes(node.getAttribute('data-role') ?? '');
-    })
-    .remove('style')
-    .remove('footer');
-
   server.registerTool(
     'list_components',
     {
@@ -133,7 +115,7 @@ ${renderComponentList(listComponents(manifest))}`,
     'search_components',
     {
       description:
-        'Find Montage components, hooks and utilities by need, e.g. "bottom sheet" or "dark mode". Searches names, sub-components, descriptions and usage guides.',
+        'Find Montage components, hooks, utilities and color tokens by need, e.g. "bottom sheet" or "dark mode". Searches names, sub-components, descriptions and usage guides.',
       inputSchema: z.object({
         query: z.string().describe('What you are looking for'),
       }),
@@ -151,7 +133,7 @@ ${renderComponentList(listComponents(manifest))}`,
                 : results
                     .map(
                       (result) =>
-                        `- ${result.name} [${result.category ?? 'other'}] — matched ${result.matched}${result.kind === 'component' ? '' : ' (use get_utility_function)'}`,
+                        `- ${result.name} [${result.category ?? 'other'}] — matched ${result.matched}${result.kind === 'component' ? '' : result.kind === 'token' ? ' (use list_tokens with this path)' : ' (use get_utility_function)'}`,
                     )
                     .join('\n'),
           },
@@ -301,7 +283,7 @@ The following list of coding guidelines must be followed:
           .enum(['brief', 'full'])
           .optional()
           .describe(
-            'brief: props, variants, section titles and one example. full (default): every sub-component, guide section and example.',
+            'brief: props, section titles and one example. full (default): every sub-component, guide section and example.',
           ),
         section: z
           .string()
@@ -403,40 +385,46 @@ import { IconBlankColor } from '@montage-ui/icon';
 
   server.registerTool(
     'list_tokens',
-    { description: 'List all of the tokens available from Montage ui' },
-    async () => {
-      return {
-        content: [
-          {
-            type: 'text',
-            text: `The following tokens are available in the @montage-ui/core:
+    {
+      description:
+        'Design tokens of Montage ui. Without a path: how to use tokens and the list of semantic color roles. With a path: the tokens under it with their CSS variable and light/dark values.',
+      inputSchema: z.object({
+        path: z
+          .string()
+          .optional()
+          .describe(
+            'A token or group path, e.g. "foreground.neutral", "semantic.surface", "atomic.blue", "radius"',
+          ),
+      }),
+    },
+    async ({ path }) => {
+      try {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: path
+                ? renderTokens(getTokens(manifest, path))
+                : renderTokenOverview(listTokenGroups(manifest)),
+            },
+          ],
+        };
+      } catch (error) {
+        if (!(error instanceof CliError)) throw error;
 
-${listTokens().join('\n')}
-
-Do not use spacing tokens.
-
-If you want to know more about how to use colors, you can use the \`get_color_usage\` tool for detailed guidance.
-
-You can use these tokens from the @montage-ui/core package.
-For example, you can use them like this: 
-\`\`\`tsx
-import { css } from '@montage-ui/core';
-import type { Theme } from '@montage-ui/core';
-
-const buttonStyle = (theme: Theme) => css\`
-  color: \${theme.semantic.foreground.neutral.primary};
-\`;
-\`\`\`
-
-or with the Typography component like:
-
-\`\`\`tsx
-<Typography color="semantic.foreground.neutral.primary" />
-\`\`\`
-`,
-          },
-        ],
-      };
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `${error.message}${
+                error.suggestions.length > 0
+                  ? ` Did you mean: ${error.suggestions.join(', ')}?`
+                  : ''
+              }`,
+            },
+          ],
+        };
+      }
     },
   );
 
@@ -444,48 +432,11 @@ or with the Typography component like:
     'get_color_usage',
     { description: 'Get the guidelines for how to apply color' },
     async () => {
-      const response = await fetch(
-        `${getDocsBaseUrl(version)}/${DOCS_COLOR_USAGE_URL}`,
-      );
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch - ${response.statusText}`);
-      }
-
-      const html = await response.text();
-
-      if (!html) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Failed to fetch the documentation for color usage guide Montage ui.`,
-            },
-          ],
-        };
-      }
-
-      const $ = cheerio.load(html);
-      const source = $(DOCS_SELECTOR).html();
-
-      if (!source) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Failed to parse the documentation for color usage guide Montage ui.`,
-            },
-          ],
-        };
-      }
-
-      const text = turndownService.turndown(source);
-
       return {
         content: [
           {
             type: 'text',
-            text: `Here is the documentation for color usage guide Montage ui:\n${text}`,
+            text: `${TOKEN_USAGE}\n\n${renderTokens(getTokens(manifest, 'semantic'))}`,
           },
         ],
       };

@@ -37,5 +37,10 @@ const outputDirectory = path.join(packageRoot, 'src/generated');
 fs.mkdirSync(outputDirectory, { recursive: true });
 fs.writeFileSync(
   path.join(outputDirectory, 'manifest.json'),
-  JSON.stringify({ index, components, utilities }),
+  JSON.stringify({
+    index,
+    components,
+    utilities,
+    tokens: read(path.join(manifestDirectory, 'tokens.json')),
+  }),
 );
