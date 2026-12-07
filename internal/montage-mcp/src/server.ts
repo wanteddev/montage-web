@@ -3,6 +3,7 @@ import {
   CliError,
   TOKEN_USAGE,
   brandSearchResults,
+  dummySearchResults,
   getComponents,
   getTokens,
   getUtility,
@@ -13,6 +14,7 @@ import {
   renderBrand,
   renderComponent,
   renderComponentList,
+  renderDummy,
   renderIconMatches,
   renderTokenOverview,
   renderTokens,
@@ -27,12 +29,15 @@ import { version } from '../package.json';
 
 import {
   brandManifest,
+  dummyManifest,
   getGettingStarted,
   iconManifest,
   listIcons,
   manifest,
 } from './helpers';
 import { type Platform, trackEvent } from './track';
+
+import type { CommandFormat } from '@montage-ui/cli';
 
 /** The tool that shows a search result in full, by what kind of thing it is. */
 const FOLLOW_UP = {
@@ -42,7 +47,35 @@ const FOLLOW_UP = {
   token: ' (use list_tokens with this path)',
   icon: ' (use search_icons)',
   brand: ' (use list_brand_assets)',
+  dummy: ' (use list_dummy_components)',
 } as const;
+
+/**
+ * A reader of this server calls tools, not the CLI, so a hint that would name
+ * a CLI command names the tool that does the same.
+ */
+const TOOL_OF: Record<string, string> = {
+  component: 'get_component',
+  utility: 'get_utility_function',
+  token: 'list_tokens',
+  icon: 'search_icons',
+  search: 'search_components',
+  brand: 'list_brand_assets',
+  dummy: 'list_dummy_components',
+};
+
+const toolHint: CommandFormat = (rest) => {
+  const [command = '', ...args] = rest.split(' ');
+  const tool =
+    command === 'icon' && args[0] === '--list'
+      ? 'list_icons'
+      : TOOL_OF[command];
+  const argument = args.filter((arg) => !arg.startsWith('--')).join(' ');
+
+  if (!tool) return rest;
+
+  return argument ? `the ${tool} tool with "${argument}"` : `the ${tool} tool`;
+};
 
 export type TrackContext = {
   clientId: string;
@@ -146,6 +179,7 @@ ${renderComponentList(listComponents(manifest))}`,
         ...searchComponents(manifest, query),
         ...iconSearchResults(iconManifest, query),
         ...brandSearchResults(brandManifest, query),
+        ...dummySearchResults(dummyManifest, query),
       ]
         .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
         .slice(0, 10);
@@ -324,13 +358,14 @@ The following list of coding guidelines must be followed:
       let text: string;
 
       try {
-        text = getComponents(manifest, [name])
+        text = getComponents(manifest, [name], toolHint)
           .map((answer) =>
             renderComponent(
               answer,
               manifest.index.version,
               detail ?? 'full',
               section,
+              toolHint,
             ),
           )
           .join('\n\n');
@@ -394,7 +429,7 @@ ${text}
             text:
               result.total === 0
                 ? `No icon matches "${query}". Try another word, or use the \`list_icons\` tool for every name.`
-                : renderIconMatches(query, result),
+                : renderIconMatches(query, result, toolHint),
           },
         ],
       };
@@ -460,7 +495,7 @@ import { IconBlankColor } from '@montage-ui/icon';
               type: 'text',
               text: path
                 ? renderTokens(getTokens(manifest, path))
-                : renderTokenOverview(listTokenGroups(manifest)),
+                : renderTokenOverview(listTokenGroups(manifest), toolHint),
             },
           ],
         };
@@ -593,39 +628,7 @@ import { IconBlankColor } from '@montage-ui/icon';
         content: [
           {
             type: 'text',
-            text: `The following dummy components are available in the @montage-ui/dummy package.
-
-## Intent
-
-These are **presentational-only reference scaffolds** that mirror the wanted.co.kr layout. Use them when you need a realistic-looking GNB / Footer / mobile tab bar for a demo, sandbox, storybook page, or visual preview.
-
-**Do NOT use them as-is in production.** They take no behavior props (no \`onClick\`, no routing, no state). For real product code, copy the structure and rebuild it against your own data, links, and handlers using primitives from \`@montage-ui/core\`.
-
-## Components
-
-- **NavBar** — Top global navigation bar (logo + main menu + sign-up / enterprise / search / menu buttons). Becomes sticky on scroll.
-- **Footer** — Site footer (logo, link list, company info, social icon buttons, copyright).
-- **BottomTabBar** — Mobile-only bottom tab bar. Rendered only below the \`sm\` breakpoint; the component itself does not hide on larger screens, so wrap it accordingly if needed.
-
-All three are \`forwardRef\` components, accept a standard \`sx\` prop, and render as a \`div\` (or semantic equivalent).
-
-## Usage
-
-\`\`\`tsx
-import { NavBar, Footer, BottomTabBar } from '@montage-ui/dummy';
-
-export default function DemoPage() {
-  return (
-    <>
-      <NavBar />
-      <main>{/* page content */}</main>
-      <Footer />
-      <BottomTabBar />
-    </>
-  );
-}
-\`\`\`
-`,
+            text: `These are presentational placeholders that mirror the wanted.co.kr layout. Use them for demos and previews only.\n\n${renderDummy(dummyManifest)}`,
           },
         ],
       };

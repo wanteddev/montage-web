@@ -34,6 +34,7 @@ const openPackageManifest = (name) => {
 
 const icon = openPackageManifest('icon');
 const brand = openPackageManifest('brand');
+const dummy = openPackageManifest('dummy');
 
 const index = read(indexPath);
 const components = Object.fromEntries(
@@ -61,6 +62,21 @@ fs.writeFileSync(
     icons: {
       ...icon.index,
       icons: read(path.join(icon.directory, 'icons.json')).icons,
+    },
+    docs: Object.fromEntries(
+      (index.docs ?? []).map(({ name }) => [
+        name,
+        fs.readFileSync(
+          path.join(manifestDirectory, 'docs', `${name}.md`),
+          'utf-8',
+        ),
+      ]),
+    ),
+    dummy: {
+      ...dummy.index,
+      components: dummy.index.components.map(({ slug }) =>
+        read(path.join(dummy.directory, 'components', `${slug}.json`)),
+      ),
     },
     brand: {
       ...brand.index,

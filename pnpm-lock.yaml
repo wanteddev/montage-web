@@ -480,6 +480,9 @@ importers:
       '@montage-ui/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@montage-ui/dummy':
+        specifier: workspace:*
+        version: link:../../packages/dummy
       '@montage-ui/icon':
         specifier: workspace:*
         version: link:../../packages/icon
