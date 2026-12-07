@@ -2,26 +2,47 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   CliError,
   TOKEN_USAGE,
+  brandSearchResults,
   getComponents,
   getTokens,
   getUtility,
+  iconSearchResults,
   listComponents,
   listTokenGroups,
   listUtilities,
+  renderBrand,
   renderComponent,
   renderComponentList,
+  renderIconMatches,
   renderTokenOverview,
   renderTokens,
   renderUtility,
   renderUtilityList,
   searchComponents,
+  searchIcons,
 } from '@montage-ui/cli';
 import * as z from 'zod';
 
 import { version } from '../package.json';
 
-import { getGettingStarted, listIcons, manifest } from './helpers';
+import {
+  brandManifest,
+  getGettingStarted,
+  iconManifest,
+  listIcons,
+  manifest,
+} from './helpers';
 import { type Platform, trackEvent } from './track';
+
+/** The tool that shows a search result in full, by what kind of thing it is. */
+const FOLLOW_UP = {
+  component: '',
+  hook: ' (use get_utility_function)',
+  utility: ' (use get_utility_function)',
+  token: ' (use list_tokens with this path)',
+  icon: ' (use search_icons)',
+  brand: ' (use list_brand_assets)',
+} as const;
 
 export type TrackContext = {
   clientId: string;
@@ -115,13 +136,19 @@ ${renderComponentList(listComponents(manifest))}`,
     'search_components',
     {
       description:
-        'Find Montage components, hooks, utilities and color tokens by need, e.g. "bottom sheet" or "dark mode". Searches names, sub-components, descriptions and usage guides.',
+        'Find Montage components, hooks, utilities, color tokens, icons and brand marks by need, e.g. "bottom sheet" or "dark mode". Searches names, sub-components, descriptions and usage guides.',
       inputSchema: z.object({
         query: z.string().describe('What you are looking for'),
       }),
     },
     async ({ query }) => {
-      const results = searchComponents(manifest, query).slice(0, 10);
+      const results = [
+        ...searchComponents(manifest, query),
+        ...iconSearchResults(iconManifest, query),
+        ...brandSearchResults(brandManifest, query),
+      ]
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+        .slice(0, 10);
 
       return {
         content: [
@@ -133,7 +160,7 @@ ${renderComponentList(listComponents(manifest))}`,
                 : results
                     .map(
                       (result) =>
-                        `- ${result.name} [${result.category ?? 'other'}] — matched ${result.matched}${result.kind === 'component' ? '' : result.kind === 'token' ? ' (use list_tokens with this path)' : ' (use get_utility_function)'}`,
+                        `- ${result.name} [${result.category ?? 'other'}] — matched ${result.matched}${FOLLOW_UP[result.kind]}`,
                     )
                     .join('\n'),
           },
@@ -255,7 +282,7 @@ When a component provides props to control layout, spacing, or appearance, use t
 
 - Prefer re-using a component from Montage ui when possible over writing a new component.
 - Prefer using existing props for a component for styling instead of adding styling to a component
-- Prefer using icons from Montage ui instead of creating new icons. Use the \`list_icons\` tool to find the icon you need.
+- Prefer using icons from Montage ui instead of creating new icons. Use the \`search_icons\` tool to find the icon you need.
 - When using a component from Montage ui, make sure to follow the component's usage and accessibility guidelines
 
 ## Coding guidelines
@@ -340,6 +367,34 @@ ${text}
 - For information about ThemeColorsToken types, you can use the \`list_tokens\` tool. The token values are strings like \`'semantic.foreground.neutral.primary'\`.
 - The \`sx\` prop works the same as Emotion's \`css\` prop.
 - For detailed coding guidelines, please use the \`montage_coding_guidelines\` tool.`,
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    'search_icons',
+    {
+      description:
+        'Find a Montage icon by what it means, in Korean or English, e.g. "delete", "삭제" or "bookmark solid". Returns the best matches with their import lines. Prefer this over list_icons.',
+      inputSchema: z.object({
+        query: z
+          .string()
+          .describe('Words for what the icon should mean, or its name'),
+      }),
+    },
+    async ({ query }) => {
+      const result = searchIcons(iconManifest, query);
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text:
+              result.total === 0
+                ? `No icon matches "${query}". Try another word, or use the \`list_icons\` tool for every name.`
+                : renderIconMatches(query, result),
           },
         ],
       };
@@ -588,41 +643,7 @@ export default function DemoPage() {
         content: [
           {
             type: 'text',
-            text: `The following brand assets are available in the @montage-ui/brand package.
-
-## Intent
-
-These are **official Wanted brand marks**. Use them whenever you need the Wanted logo in any UI. Do not recolor, restyle, or redraw them — they ship with the correct gradient and proportions baked in.
-
-## Assets
-
-- **LogoWanted** (\`@montage-ui/brand\`) — The full **"[symbol] wanted" wordmark** (symbol + text), rendered as an inline SVG with the official brand gradient.
-  - Props: \`width\` (default \`112\`), \`height\` (default \`32\`), plus standard \`sx\` and any \`<svg>\` attributes.
-  - Forwards ref to the underlying \`SVGSVGElement\`.
-  - Pass \`aria-label\` (e.g. \`"Wanted Logo"\`) when the logo is the only content of an interactive or landmark element.
-
-- **IconSymbol** (\`@montage-ui/icon\`) — The **symbol mark only** (no wordmark), rendered as a 1:1 square icon. Use this when you need just the Wanted symbol — e.g. favicons, app icons, compact headers, loading indicators, badges.
-  - Sized via \`fontSize\` (defaults to \`1em\`); built-in \`<title>\` provides accessible name "원티드 심벌".
-  - Do **not** crop or extract the symbol portion of \`LogoWanted\` to fake a symbol-only mark — always use \`IconSymbol\`.
-
-## Usage
-
-\`\`\`tsx
-// Full wordmark
-import { LogoWanted } from '@montage-ui/brand';
-
-<LogoWanted aria-label="Wanted Logo" />
-
-// Custom size — keep the 112:32 (≈ 3.5:1) aspect ratio
-<LogoWanted width={168} height={48} aria-label="Wanted Logo" />
-
-// Symbol only
-import { IconSymbol } from '@montage-ui/icon';
-
-<IconSymbol sx={{ fontSize: '32px' }} />
-\`\`\`
-
-Prefer these over importing or recreating any other Wanted logo SVG.`,
+            text: `These are official Wanted brand marks. Use them whenever the Wanted logo is needed, and prefer them over importing or recreating any other Wanted logo SVG.\n\n${renderBrand(brandManifest)}`,
           },
         ],
       };

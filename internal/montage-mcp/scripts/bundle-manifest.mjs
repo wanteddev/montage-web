@@ -6,10 +6,8 @@ import path from 'node:path';
  * manifest of the core it is released with.
  */
 const packageRoot = path.dirname(import.meta.dirname);
-const manifestDirectory = path.join(
-  packageRoot,
-  '../../packages/core/dist/manifest',
-);
+const packagesDirectory = path.join(packageRoot, '../../packages');
+const manifestDirectory = path.join(packagesDirectory, 'core/dist/manifest');
 const indexPath = path.join(manifestDirectory, 'index.json');
 
 if (!fs.existsSync(indexPath)) {
@@ -19,6 +17,25 @@ if (!fs.existsSync(indexPath)) {
 }
 
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf-8'));
+
+/** Icons and brand marks ship in packages of their own, each with its manifest. */
+const readPackageManifest = (name, file) => {
+  const manifestPath = path.join(
+    packagesDirectory,
+    name,
+    'dist/manifest',
+    file,
+  );
+
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(
+      `packages/${name}/dist/manifest/${file} is missing. Build @montage-ui/${name} first.`,
+    );
+  }
+
+  return read(manifestPath);
+};
+
 const index = read(indexPath);
 const components = Object.fromEntries(
   index.components.map(({ slug }) => [
@@ -42,5 +59,7 @@ fs.writeFileSync(
     components,
     utilities,
     tokens: read(path.join(manifestDirectory, 'tokens.json')),
+    icons: readPackageManifest('icon', 'icons.json'),
+    brand: readPackageManifest('brand', 'brand.json'),
   }),
 );
