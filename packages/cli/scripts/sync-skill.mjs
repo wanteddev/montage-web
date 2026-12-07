@@ -12,8 +12,12 @@ const skillPath = path.join(
   import.meta.dirname,
   '../../../.claude-plugin/montage/skills/montage/SKILL.md',
 );
+const rulesDoc = fs.readFileSync(
+  path.join(import.meta.dirname, '../../../docs/data/agent-guides/rules.md'),
+  'utf-8',
+);
 const current = fs.readFileSync(skillPath, 'utf-8');
-const next = syncSkill(current);
+const next = syncSkill(current, rulesDoc);
 
 if (current === next) {
   console.log('skill: up to date');

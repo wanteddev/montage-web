@@ -93,16 +93,18 @@ The manifest types are in [`packages/cli/src/manifest/types.ts`](../../packages/
 
 ## Changing what a manifest says
 
-| To change                                   | Edit                                                                        |
-| ------------------------------------------- | --------------------------------------------------------------------------- |
-| Component props and their descriptions      | `packages/core/src/components/<slug>/types.ts`                              |
-| Component guides and examples               | `docs/data/components/<category>/<slug>/web.mdx`                            |
-| Hook and utility guides                     | `docs/data/utilities/web-utilities/<slug>.mdx`                              |
-| Usage text of a semantic color group        | `docs/data/foundations/semantic-colors.json`                                |
-| Icon description, keywords and style        | Figma (the icon sync overwrites the JSDoc in the source)                    |
-| Brand asset description and usage rules     | The JSDoc in `packages/brand/src/components/<slug>/index.tsx`               |
-| Dummy component description and usage rules | The JSDoc in `packages/dummy/src/components/<slug>/index.tsx`               |
-| Guides read with `montage docs <topic>`     | `docs/data/agent-guides/<topic>.md` (frontmatter `description` is required) |
+| To change                                                              | Edit                                                                                               |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Component props and their descriptions                                 | `packages/core/src/components/<slug>/types.ts`                                                     |
+| Component guides and examples                                          | `docs/data/components/<category>/<slug>/web.mdx`                                                   |
+| Search keywords of a component                                         | `keywords` in the frontmatter of `docs/data/components/<category>/<slug>/web.mdx`, comma-separated |
+| Hook and utility guides                                                | `docs/data/utilities/web-utilities/<slug>.mdx`                                                     |
+| Usage text of a semantic color group                                   | `docs/data/foundations/semantic-colors.json`                                                       |
+| Icon description, keywords and style                                   | Figma (the icon sync overwrites the JSDoc in the source)                                           |
+| Brand asset description and usage rules                                | The JSDoc in `packages/brand/src/components/<slug>/index.tsx`                                      |
+| Dummy component description and usage rules                            | The JSDoc in `packages/dummy/src/components/<slug>/index.tsx`                                      |
+| Guides read with `montage docs <topic>`                                | `docs/data/agent-guides/<topic>.md` (frontmatter `description` is required)                        |
+| Rules written into agent docs, the plugin skill and the MCP guidelines | `docs/data/agent-guides/rules.md` (each `- ` line is one rule)                                     |
 
 ### JSDoc format for brand and dummy components
 

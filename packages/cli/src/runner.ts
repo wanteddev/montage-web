@@ -200,3 +200,14 @@ export const commandFormat =
  * caller is then not running commands in a project, so no runner applies.
  */
 export const bareCommand = commandFormat(CLI_BIN);
+
+/**
+ * Text written with the bare bin, rewritten for its reader. The guides under
+ * `docs/data/agent-guides` name commands as \`montage …\`; whoever shows them
+ * says how the command is really given.
+ */
+export const withCommandFormat = (text: string, command: CommandFormat) =>
+  text.replace(
+    new RegExp(`\`${CLI_BIN} ([^\`]*)\``, 'g'),
+    (_, rest: string) => `\`${command(rest)}\``,
+  );

@@ -40,7 +40,7 @@ The skill contains no component docs and no version. It covers three things:
 
 ## Editing the skill
 
-The command list and the rules in `SKILL.md` are generated from `packages/cli/src/agent-text.ts`, the same text `montage init` writes. Edit that file, then run:
+The command list and the rules in `SKILL.md` are generated, from what `montage init` writes. The command list is in `packages/cli/src/agent-text.ts` and the rules are in `docs/data/agent-guides/rules.md`. Edit those, then run:
 
 ```sh
 pnpm --filter @montage-ui/cli build

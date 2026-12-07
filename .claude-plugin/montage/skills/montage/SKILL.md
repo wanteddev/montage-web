@@ -96,11 +96,13 @@ While a command is failing, do not fall back to guessing props or reading `node_
 
 ## 5. Rules
 
-<!-- GENERATED:rules from packages/cli/src/agent-text.ts, edit there -->
+<!-- GENERATED:rules from docs/data/agent-guides/rules.md, edit there -->
 
 - Use a Montage component before a raw element: `Button` not `<button>`, `Typography` not `<p>`/`<h1>`, `FlexBox`/`Grid` for layout, `TextField` not `<input>`.
 - Look up the parent component (`Modal`, `Card`, `Tab`). Its answer lists the sub-components it is composed from.
+- `<run> search` matches words, not sentences. Search with one or two words, in Korean or English, and when it finds nothing try the English name of the pattern (dropdown, dialog, tooltip) or `<run> component --list`.
 - Props first (`size`, `color`, `variant`), `sx` only when no prop covers it.
+- Put form inputs (`Checkbox`, `RadioGroup`, `TextField`, `Select`, `Switch`) in a `FormControl` for the label, the error message and the control state. Read `<run> component FormControl` first.
 - Colors are semantic tokens: `theme.semantic.*` inside an `sx` callback, or the CSS variable where there is no theme object. No raw hex values. `<run> token` lists the roles.
 - Spacing is written in px.
 - Icons come from `@montage-ui/icon`. Find one with `<run> icon <words>` before you draw or import another. It matches every word you give, so search with one or two.

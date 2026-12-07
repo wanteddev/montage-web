@@ -12,6 +12,8 @@ import type { Frontmatter } from '@/features/docs/types';
 
 const ROOT_PATH = process.cwd();
 const DATA_PATH = join(ROOT_PATH, 'data');
+/** Guides written for coding agents. They ship in the core manifest and are not pages of this site. */
+const AGENT_GUIDES_PATH = join(DATA_PATH, 'agent-guides');
 
 const makeSlug = (filePath: string) => {
   return {
@@ -52,7 +54,9 @@ export const getFrontmatterBySlug = async (slug: Array<string>) => {
 };
 
 export const getAllFrontmatter = async () => {
-  const paths = globSync(`${DATA_PATH}/**/*.{mdx,md}`);
+  const paths = globSync(`${DATA_PATH}/**/*.{mdx,md}`).filter(
+    (filePath) => !filePath.startsWith(`${AGENT_GUIDES_PATH}/`),
+  );
 
   return paths.map((filePath) => {
     const source = readFileSync(join(filePath), 'utf8');

@@ -80,6 +80,7 @@ const modal: ManifestComponent = {
       title: 'Bottom sheet',
       category: 'presentation',
       path: 'docs/components/presentation/bottom-sheet/web',
+      keywords: ['바텀시트', '팝업', 'dialog', '하단 시트'],
       sections: [],
     },
   ],
@@ -193,11 +194,13 @@ export const createProject = (
       category: component.category,
       description: component.description,
       exports: component.exports.map((item) => item.name),
+      keywords: component.guides.flatMap((guide) => guide.keywords ?? []),
     })),
     tokens: tokenGroups.map(({ tokens, ...group }) => ({
       ...group,
       count: tokens.length,
     })),
+    docs: [{ name: 'rules', description: 'Rules for building UI' }],
     utilities: utilities.map((utility) => ({
       name: utility.name,
       slug: utility.slug,
@@ -224,6 +227,11 @@ export const createProject = (
     JSON.stringify({ schemaVersion: 1, groups: tokenGroups }),
   );
   fs.mkdirSync(path.join(core, 'dist/manifest/utilities'), { recursive: true });
+  fs.mkdirSync(path.join(core, 'dist/manifest/docs'), { recursive: true });
+  fs.writeFileSync(
+    path.join(core, 'dist/manifest/docs/rules.md'),
+    '# Rules\n\n- Read `montage component <Name>` before you use a component.\n',
+  );
 
   for (const utility of utilities) {
     fs.writeFileSync(

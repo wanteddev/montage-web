@@ -34,6 +34,17 @@ const utilityFunctionDocsDirectory = path.join(
 );
 const outputDirectory = path.join(coreDirectory, 'dist/manifest');
 
+/** `keywords: 자동완성, combobox` in a guide's frontmatter. */
+const parseKeywords = (value: string | undefined) =>
+  Array.from(
+    new Set(
+      (value ?? '')
+        .split(',')
+        .map((keyword) => keyword.trim())
+        .filter(Boolean),
+    ),
+  );
+
 const pascalCase = (slug: string) =>
   slug
     .split('-')
@@ -167,6 +178,7 @@ for (const source of guideSources) {
 
   const description =
     guide.frontmatter.description ?? design?.frontmatter.description;
+  const keywords = parseKeywords(guide.frontmatter.keywords);
 
   guidesByFolder.set(owner, [
     ...(guidesByFolder.get(owner) ?? []),
@@ -176,6 +188,7 @@ for (const source of guideSources) {
       category: source.category,
       ...(description && { description }),
       path: source.docsPath,
+      ...(keywords.length > 0 && { keywords }),
       sections: guide.sections,
     },
   ]);
@@ -236,6 +249,9 @@ const utilities: Array<ManifestUtility> = fs
       package: CORE_PACKAGE,
       ...(guide.frontmatter.description && {
         description: guide.frontmatter.description,
+      }),
+      ...(parseKeywords(guide.frontmatter.keywords).length > 0 && {
+        keywords: parseKeywords(guide.frontmatter.keywords),
       }),
       path: `docs/utilities/web-utilities/${slug}`,
       names: Array.from(new Set([name, ...documented])),
@@ -300,6 +316,11 @@ const index: ManifestIndex = {
     ...(component.category && { category: component.category }),
     ...(component.description && { description: component.description }),
     exports: component.exports.map((item) => item.name),
+    ...(component.guides.some((guide) => guide.keywords) && {
+      keywords: Array.from(
+        new Set(component.guides.flatMap((guide) => guide.keywords ?? [])),
+      ),
+    }),
   })),
   utilities: utilities.map((utility) => ({
     name: utility.name,
@@ -307,6 +328,7 @@ const index: ManifestIndex = {
     kind: utility.kind,
     ...(utility.description && { description: utility.description }),
     names: utility.names,
+    ...(utility.keywords && { keywords: utility.keywords }),
   })),
   tokens: tokenGroups.map(({ tokens, ...group }) => ({
     ...group,
