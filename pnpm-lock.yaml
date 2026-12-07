@@ -458,12 +458,12 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@7.2.0)(zod@4.6.7)
+      '@montage-ui/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
       '@montage-ui/theme':
         specifier: workspace:*
         version: link:../../packages/theme
-      change-case:
-        specifier: ^5.4.4
-        version: 5.4.4
       cheerio:
         specifier: ^1.2.0
         version: 1.2.0
@@ -486,6 +486,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@montage-ui/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6

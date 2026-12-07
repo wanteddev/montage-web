@@ -4,8 +4,8 @@
   "version": "4.4.0",
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "@montage-ui/cli": "workspace:*",
     "@montage-ui/theme": "workspace:*",
-    "change-case": "^5.4.4",
     "cheerio": "^1.2.0",
     "express": "^5.3.0",
     "firebase-admin": "^13.10.0",
@@ -25,8 +25,8 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "watch": "pnpm -w run build:api && tsdown --watch",
-    "build": "pnpm -w run build:api && tsdown"
+    "watch": "pnpm -w run build:api && node scripts/bundle-manifest.mjs && tsdown --watch",
+    "build": "pnpm -w run build:api && node scripts/bundle-manifest.mjs && tsdown"
   },
   "repository": {
     "url": "https://github.com/wanteddev/montage-web",
@@ -37,6 +37,7 @@
     "montage-mcp": "bin/montage-mcp"
   },
   "devDependencies": {
+    "@montage-ui/core": "workspace:*",
     "@types/express": "^5.0.6",
     "@types/semver": "^7.8.0",
     "@types/turndown": "^5.0.6"
