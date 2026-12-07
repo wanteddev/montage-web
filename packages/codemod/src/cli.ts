@@ -1,8 +1,10 @@
-import path from 'path';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import execa from 'execa';
 import inquirer from 'inquirer';
-import meow from 'meow';
 
 import { MIGRATION_TRANSFORMS } from './constants';
 import { runStyleTextTransform } from './style-text-transform';
@@ -31,8 +33,21 @@ const STYLE_TEXT_TRANSFORMS: Record<
   'semantic-token-migration': renameSemanticTokensInString,
 };
 
-export const jscodeshiftExecutable = require.resolve('.bin/jscodeshift');
-export const transformerDirectory = path.join(__dirname, 'transforms');
+// This file is an ES module, so `require.resolve` and `__dirname` are rebuilt from its URL.
+export const jscodeshiftExecutable = createRequire(import.meta.url).resolve(
+  '.bin/jscodeshift',
+);
+export const transformerDirectory = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'transforms',
+);
+
+const HELP = `
+    Usage
+      $ npx @montage-ui/codemod <transform> <path> <...options>
+        transform    One of the choices from https://github.com/wanteddev/montage-web/tree/main/packages/codemod
+        path         Files or directory to transform. Can be a glob like pages/**.js
+`;
 
 const TRANSFORMER_INQUIRER_CHOICES = Object.entries(MIGRATION_TRANSFORMS)
   .map(([version, transformers]) => {
@@ -45,17 +60,17 @@ const TRANSFORMER_INQUIRER_CHOICES = Object.entries(MIGRATION_TRANSFORMS)
 const VERSIONS = Object.keys(MIGRATION_TRANSFORMS);
 
 const run = () => {
-  const cli = meow({
-    help: `
-    Usage
-      $ npx @montage-ui/codemod <transform> <path> <...options>
-        transform    One of the choices from https://github.com/wanteddev/montage-web/tree/main/packages/codemod
-        path         Files or directory to transform. Can be a glob like pages/**.js
-    `,
-    flags: {
-      string: ['_'],
-    },
-  } as meow.Options<meow.AnyFlags>);
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { help: { type: 'boolean', short: 'h' } },
+  });
+
+  if (values.help) {
+    console.log(HELP);
+    return;
+  }
+
+  const cli = { input: positionals };
 
   const matchedTransformer = TRANSFORMER_INQUIRER_CHOICES.find(
     (x) => x.value.replace(/v([0-9]+)\//, '') === cli.input[0],
@@ -134,7 +149,7 @@ const runTransform = ({
   files: string;
   transformer: string;
 }) => {
-  const transformerPath = path.join(transformerDirectory, `${transformer}.js`);
+  const transformerPath = path.join(transformerDirectory, `${transformer}.mjs`);
 
   let args: Array<string> = [];
 

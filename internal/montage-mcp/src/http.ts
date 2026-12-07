@@ -30,6 +30,11 @@ const telemetryCollection = firestore
   .collection('tracks')
   .doc('events')
   .collection('list');
+// CLI commands are kept apart from MCP tool calls, which live in `list`.
+const cliTelemetryCollection = firestore
+  .collection('tracks')
+  .doc('events')
+  .collection('cli');
 const telemetryClients = firestore.collection('tracks').doc('clients');
 
 let clientRegistry: Record<string, string> = {};
@@ -127,6 +132,55 @@ app.post('/track', async (req, res) => {
 
 // Bearer auth middleware for MCP endpoints
 const auth = requireBearerAuth({ verifier: provider });
+
+// Usage events from the montage CLI. The signed-in token names the user, so
+// unlike /track no shared client id is needed in the public package.
+app.post('/cli/track', auth, async (req, res) => {
+  const event = req.body as
+    | {
+        command?: unknown;
+        args?: unknown;
+        status?: unknown;
+        errorCode?: unknown;
+        cliVersion?: unknown;
+      }
+    | undefined;
+
+  if (!event || typeof event.command !== 'string') {
+    res.status(400).json({ error: 'invalid event' });
+    return;
+  }
+
+  const email =
+    typeof req.auth?.extra?.email === 'string' ? req.auth.extra.email : '';
+  const text = (value: unknown) =>
+    typeof value === 'string' ? value.slice(0, 200) : undefined;
+
+  try {
+    await cliTelemetryCollection.add({
+      name: 'cli_command',
+      toolName: event.command.slice(0, 50),
+      transport: 'cli',
+      platform: 'web',
+      deviceId: email.toLowerCase() || null,
+      timestamp: new Date().toISOString(),
+      params: {
+        args: Array.isArray(event.args)
+          ? event.args.slice(0, 20).map((arg) => String(arg).slice(0, 200))
+          : [],
+      },
+      metadata: {
+        status: text(event.status) ?? 'success',
+        ...(text(event.errorCode) && { errorCode: text(event.errorCode) }),
+        version: text(event.cliVersion) ?? null,
+      },
+    });
+  } catch (error) {
+    console.error('Failed to persist CLI telemetry event:', error);
+  }
+
+  res.status(202).json({ ok: true });
+});
 
 app.post('/mcp', auth, async (req, res) => {
   const email =

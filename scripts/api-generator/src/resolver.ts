@@ -1,3 +1,5 @@
+import { Node } from 'ts-morph';
+
 import type { Type } from 'ts-morph';
 
 export class Resolver {
@@ -194,7 +196,8 @@ export class Resolver {
 
       const paramType = p.getTypeAtLocation(valueDecl);
 
-      return `${p.getName()}: ${this.resolve(paramType, depth + 1)}`;
+      // The union resolver drops `undefined`, so the mark is the only trace of an optional parameter.
+      return `${p.getName()}${Node.isParameterDeclaration(valueDecl) && valueDecl.isOptional() ? '?' : ''}: ${this.resolve(paramType, depth + 1)}`;
     });
 
     const returnType = this.resolve(sig.getReturnType(), depth + 1);

@@ -454,7 +454,7 @@ Workflow({
     referencesDir: '${CLAUDE_PLUGIN_ROOT}/skills/montage-v3-to-v4/references',
     autoCommit: true,
     codemodVersion: '<concrete x.y.z resolved in preflight>',
-    // codemodBin: "node '/abs/montage-web/packages/codemod/dist/cli.js'", // MAINTAINER-ONLY;
+    // codemodBin: "node '/abs/montage-web/packages/codemod/dist/cli.mjs'", // MAINTAINER-ONLY;
     //                   // replaces codemodVersion — see "Testing an unreleased codemod build"
     completedSteps: [], // step ids already marked completed in the state file
     // excludeFiles: [], // optional; repo-relative paths, form-control-migration only.
@@ -634,7 +634,7 @@ Details per step (commands, pre-checks, post-step verification greps, hazards):
 
 To exercise transforms that are not on npm yet (or a fix to one), build the montage-web
 checkout's codemod package (`pnpm -F @montage-ui/codemod build`) and pass
-`codemodBin: "node '<abs path>/packages/codemod/dist/cli.js'"` INSTEAD of `codemodVersion`.
+`codemodBin: "node '<abs path>/packages/codemod/dist/cli.mjs'"` INSTEAD of `codemodVersion`.
 The script then skips the registry version guard, records `codemodVersion: local` plus the
 command as `codemodBin:` in the state file (both locked for the migration exactly like a
 version pin), and every step agent runs that command verbatim in place of

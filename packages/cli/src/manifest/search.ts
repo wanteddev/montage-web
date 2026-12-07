@@ -1,0 +1,282 @@
+import type { Manifest } from './load';
+import type { ManifestIndexEntry, ManifestUtilityEntry } from './types';
+
+export type SearchResult = {
+  kind: 'component' | 'hook' | 'utility' | 'token';
+  /** The command that prints this result in full. */
+  command: string;
+  name: string;
+  slug: string;
+  category?: string;
+  description?: string;
+  /** Why this component matched, e.g. `export ModalContent` or `prop loading`. */
+  matched: string;
+  score: number;
+};
+
+const normalize = (value: string) => value.toLowerCase().replace(/[\s_-]/g, '');
+
+/** Finds the component that owns `name`, whether it is the component or one of its exports. */
+export const findComponent = (
+  manifest: Manifest,
+  name: string,
+): { entry: ManifestIndexEntry; exportName: string } | undefined => {
+  const target = normalize(name);
+
+  for (const entry of manifest.index.components) {
+    if (normalize(entry.name) === target || normalize(entry.slug) === target) {
+      return { entry, exportName: entry.name };
+    }
+  }
+
+  for (const entry of manifest.index.components) {
+    const exportName = entry.exports.find((item) => normalize(item) === target);
+
+    if (exportName) return { entry, exportName };
+  }
+
+  return undefined;
+};
+
+export const findUtility = (
+  manifest: Manifest,
+  name: string,
+): ManifestUtilityEntry | undefined => {
+  const target = normalize(name);
+  const utilities = manifest.index.utilities ?? [];
+
+  return (
+    utilities.find(
+      (entry) =>
+        normalize(entry.name) === target || normalize(entry.slug) === target,
+    ) ??
+    utilities.find((entry) =>
+      entry.names.some((item) => normalize(item) === target),
+    )
+  );
+};
+
+const levenshtein = (a: string, b: string) => {
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(
+        previous[j]! + 1,
+        current[j - 1]! + 1,
+        previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+
+    previous = current;
+  }
+
+  return previous[b.length]!;
+};
+
+const closest = (candidates: Array<string>, name: string) => {
+  const target = normalize(name);
+
+  return candidates
+    .map((candidate) => {
+      const compact = normalize(candidate);
+      const distance =
+        compact.includes(target) || target.includes(compact)
+          ? 0
+          : levenshtein(target, compact);
+
+      return { candidate, distance };
+    })
+    .filter(({ distance }) => distance <= Math.max(2, target.length / 3))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, 5)
+    .map(({ candidate }) => candidate);
+};
+
+/** Closest export names to a name that matched nothing, for "did you mean". */
+export const suggestComponents = (manifest: Manifest, name: string) =>
+  closest(
+    manifest.index.components.flatMap((entry) => entry.exports),
+    name,
+  );
+
+export const suggestUtilities = (manifest: Manifest, name: string) =>
+  closest(
+    (manifest.index.utilities ?? []).flatMap((entry) => entry.names),
+    name,
+  );
+
+export const searchComponents = (
+  manifest: Manifest,
+  query: string,
+): Array<SearchResult> => {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const results: Array<SearchResult> = [];
+
+  for (const entry of manifest.index.components) {
+    const component = manifest.readComponent(entry.slug);
+    let score = 0;
+    let matched = '';
+
+    const award = (points: number, reason: string) => {
+      if (points > 0 && !matched) matched = reason;
+      score += points;
+    };
+
+    // The whole query naming a guide ("bottom sheet") outranks one word of it
+    // prefixing another component's name ("BottomNavigation").
+    const phrase = normalize(query);
+    const phraseGuide =
+      terms.length > 1 &&
+      component.guides.find(
+        (item) =>
+          normalize(item.slug).includes(phrase) ||
+          normalize(item.title).includes(phrase),
+      );
+
+    if (phraseGuide) award(80, `guide ${phraseGuide.title}`);
+
+    for (const term of terms) {
+      const compact = normalize(term);
+      const name = normalize(entry.name);
+
+      if (name === compact) award(100, 'name');
+      else if (name.startsWith(compact)) award(60, 'name');
+      else if (name.includes(compact)) award(40, 'name');
+
+      const exportName = entry.exports.find(
+        (item) => item !== entry.name && normalize(item).includes(compact),
+      );
+
+      if (exportName) award(30, `export ${exportName}`);
+
+      if (entry.category?.includes(term))
+        award(15, `category ${entry.category}`);
+      if (entry.description?.toLowerCase().includes(term))
+        award(15, 'description');
+
+      const guide = component.guides.find(
+        (item) =>
+          normalize(item.slug).includes(compact) ||
+          item.title.toLowerCase().includes(term),
+      );
+
+      if (guide) award(25, `guide ${guide.title}`);
+
+      const section = component.guides
+        .flatMap((item) => item.sections)
+        .find(
+          (item) =>
+            item.title.toLowerCase().includes(term) ||
+            item.text.toLowerCase().includes(term),
+        );
+
+      if (section) award(10, `guide section "${section.title}"`);
+
+      const prop = component.exports
+        .flatMap((item) => item.props)
+        .find((item) => normalize(item.name) === compact);
+
+      if (prop) award(5, `prop ${prop.name}`);
+    }
+
+    if (score > 0) {
+      results.push({
+        kind: 'component',
+        command: `montage component ${entry.name}`,
+        name: entry.name,
+        slug: entry.slug,
+        ...(entry.category && { category: entry.category }),
+        ...(entry.description && { description: entry.description }),
+        matched,
+        score,
+      });
+    }
+  }
+
+  for (const entry of manifest.index.utilities ?? []) {
+    const utility = manifest.readUtility(entry.slug);
+    let score = 0;
+    let matched = '';
+
+    const award = (points: number, reason: string) => {
+      if (!matched) matched = reason;
+      score += points;
+    };
+
+    for (const term of terms) {
+      const compact = normalize(term);
+      const exact = entry.names.find((item) => normalize(item) === compact);
+      const partial = entry.names.find((item) =>
+        normalize(item).includes(compact),
+      );
+
+      if (exact) award(100, `name ${exact}`);
+      else if (partial) award(40, `name ${partial}`);
+
+      if (entry.description?.toLowerCase().includes(term)) {
+        award(15, 'description');
+      }
+
+      const section = utility.sections.find(
+        (item) =>
+          item.title.toLowerCase().includes(term) ||
+          item.text.toLowerCase().includes(term),
+      );
+
+      if (section) award(10, `guide section "${section.title}"`);
+    }
+
+    if (score > 0) {
+      results.push({
+        kind: entry.kind,
+        command: `montage utility ${entry.name}`,
+        name: entry.name,
+        slug: entry.slug,
+        category: entry.kind,
+        ...(entry.description && { description: entry.description }),
+        matched,
+        score,
+      });
+    }
+  }
+
+  // Only groups with usage text: a search is for a role, not for a palette step.
+  for (const entry of manifest.index.tokens ?? []) {
+    if (!entry.description) continue;
+
+    const description = entry.description.toLowerCase();
+    const segments = entry.path.toLowerCase().split('.');
+    let score = 0;
+    let matched = '';
+
+    for (const term of terms) {
+      if (segments.includes(term)) {
+        matched ||= 'name';
+        score += 40;
+      } else if (description.includes(term)) {
+        matched ||= 'description';
+        score += 15;
+      }
+    }
+
+    if (score > 0) {
+      results.push({
+        kind: 'token',
+        command: `montage token ${entry.path}`,
+        name: entry.path,
+        slug: entry.path,
+        category: 'token',
+        description: entry.description,
+        matched,
+        score,
+      });
+    }
+  }
+
+  return results.sort(
+    (a, b) => b.score - a.score || a.name.localeCompare(b.name),
+  );
+};

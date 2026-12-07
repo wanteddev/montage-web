@@ -1,0 +1,43 @@
+{
+  "name": "@montage-ui/cli",
+  "description": "CLI for looking up Montage components and setting up agent guidance",
+  "version": "4.4.0",
+  "files": [
+    "bin",
+    "dist/**/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "types": "./dist/index.d.mts",
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "scripts": {
+    "watch": "tsdown --watch",
+    "build": "tsc --noEmit && tsdown"
+  },
+  "license": "MIT",
+  "homepage": "https://montage.wanted.co.kr",
+  "publishConfig": {
+    "access": "public",
+    "timeout": 60000
+  },
+  "repository": {
+    "url": "https://github.com/wanteddev/montage-web",
+    "type": "git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "montage": "bin/montage"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.6"
+  }
+}

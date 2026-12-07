@@ -27,14 +27,14 @@ export const renderConsentPage = ({
 
   const warning = isLoopback
     ? '이 컴퓨터에서 실행 중인 앱으로 연결됩니다. 방금 직접 연결을 시작한 경우에만 승인하세요.'
-    : '승인하면 아래 주소로 Montage MCP 접근 권한이 전달됩니다. 직접 요청하지 않았다면 거부하세요.';
+    : '승인하면 아래 주소로 Montage 접근 권한이 전달됩니다. 직접 요청하지 않았다면 거부하세요.';
 
   return `<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Montage MCP 접근 승인</title>
+<title>Montage 접근 승인</title>
 <style>
   :root { color-scheme: light dark; --bg: #f7f7f8; --card: #fff; --text: #171719; --muted: #5a5c63; --line: #e1e2e4; --primary: #0066ff; --warn-bg: #fff4e5; --warn-text: #8a4b00; }
   @media (prefers-color-scheme: dark) { :root { --bg: #111113; --card: #1b1c1e; --text: #f7f7f8; --muted: #aeb0b6; --line: #2e2f33; --primary: #3385ff; --warn-bg: #3a2a12; --warn-text: #ffcf8a; } }
@@ -55,8 +55,8 @@ export const renderConsentPage = ({
 </head>
 <body>
 <main>
-  <h1>Montage MCP 접근 승인</h1>
-  <p>아래 앱이 내 계정으로 Montage MCP에 접근하려고 합니다.</p>
+  <h1>Montage 접근 승인</h1>
+  <p>아래 앱이 내 계정으로 Montage 에 접근하려고 합니다.</p>
   <dl>
     <div>
       <dt>앱</dt>

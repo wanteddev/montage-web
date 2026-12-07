@@ -1,21 +1,26 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import * as cheerio from 'cheerio';
-import TurndownService from 'turndown';
+import {
+  CliError,
+  TOKEN_USAGE,
+  getComponents,
+  getTokens,
+  getUtility,
+  listComponents,
+  listTokenGroups,
+  listUtilities,
+  renderComponent,
+  renderComponentList,
+  renderTokenOverview,
+  renderTokens,
+  renderUtility,
+  renderUtilityList,
+  searchComponents,
+} from '@montage-ui/cli';
 import * as z from 'zod';
 
 import { version } from '../package.json';
 
-import { DOCS_COLOR_USAGE_URL, DOCS_SELECTOR } from './constants';
-import {
-  getComponentUrl,
-  getDocsBaseUrl,
-  getGettingStarted,
-  getUtilityFunctionUrl,
-  listComponents,
-  listIcons,
-  listTokens,
-  listUtilityFunctions,
-} from './helpers';
+import { getGettingStarted, listIcons, manifest } from './helpers';
 import { type Platform, trackEvent } from './track';
 
 export type TrackContext = {
@@ -85,45 +90,52 @@ const getServer = ({ transport, platform, trackContext }: GetServerOptions) => {
     return original(toolName, toolConfig, wrapped);
   }) as typeof server.registerTool;
 
-  const turndownService = new TurndownService({
-    headingStyle: 'atx',
-  })
-    .remove((node) => {
-      return [
-        'heading-link-area',
-        'demo-viewport',
-        'demo-toolbar',
-        'route-tab',
-      ].includes(node.getAttribute('data-role') ?? '');
-    })
-    .remove('style')
-    .remove('footer');
-
   server.registerTool(
     'list_components',
     {
       description: 'List all components in the Wanted Design System',
     },
     async () => {
-      const components = listComponents();
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `When using components, if you are unsure how to use them, **must** use the \`get_component\` tool. To find a component by need, use the \`search_components\` tool.
+For more comprehensive details, enter the parent component instead of a child component.
+All these components are available in the @montage-ui/core package, grouped by category. (+n) is the number of sub-components.
+
+${renderComponentList(listComponents(manifest))}`,
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    'search_components',
+    {
+      description:
+        'Find Montage components, hooks, utilities and color tokens by need, e.g. "bottom sheet" or "dark mode". Searches names, sub-components, descriptions and usage guides.',
+      inputSchema: z.object({
+        query: z.string().describe('What you are looking for'),
+      }),
+    },
+    async ({ query }) => {
+      const results = searchComponents(manifest, query).slice(0, 10);
 
       return {
         content: [
           {
             type: 'text',
-            text: `When using components, if you are unsure how to use them, **must** use the \`get_component\` tool.
-To obtain detailed information about a specific component, you can use the \`get_component\` tool. For more comprehensive details, try entering the parent component instead of a child component.
-All these components are available in the @montage-ui/core package.
-
-The following components are available in the @montage-ui/core in TypeScript projects:
-
-${components
-  .map((component) =>
-    component.subComponents.length > 0
-      ? `- ${component.name}\n  Sub-components: ${component.subComponents.join(', ')}`
-      : `- ${component.name}`,
-  )
-  .join('\n')}`,
+            text:
+              results.length === 0
+                ? 'No match. For a full list of components, use the `list_components` tool.'
+                : results
+                    .map(
+                      (result) =>
+                        `- ${result.name} [${result.category ?? 'other'}] — matched ${result.matched}${result.kind === 'component' ? '' : result.kind === 'token' ? ' (use list_tokens with this path)' : ' (use get_utility_function)'}`,
+                    )
+                    .join('\n'),
           },
         ],
       };
@@ -267,79 +279,54 @@ The following list of coding guidelines must be followed:
         name: z
           .string()
           .describe('The name of the component to get documentation for'),
+        detail: z
+          .enum(['brief', 'full'])
+          .optional()
+          .describe(
+            'brief: props, section titles and one example. full (default): every sub-component, guide section and example.',
+          ),
+        section: z
+          .string()
+          .optional()
+          .describe(
+            'Only the guide sections whose title contains this text, with their examples. Section titles are listed by detail "brief".',
+          ),
       }),
     },
-    async ({ name }) => {
-      const components = listComponents();
-      const lowerCaseComponentName = name.toLowerCase();
-      const match = components.find((component) => {
-        return (
-          component.name.toLowerCase() === lowerCaseComponentName ||
-          component.subComponents.some(
-            (subComponent) =>
-              subComponent.toLowerCase() === lowerCaseComponentName,
+    async ({ name, detail, section }) => {
+      let text: string;
+
+      try {
+        text = getComponents(manifest, [name])
+          .map((answer) =>
+            renderComponent(
+              answer,
+              manifest.index.version,
+              detail ?? 'full',
+              section,
+            ),
           )
-        );
-      });
+          .join('\n\n');
+      } catch (error) {
+        if (!(error instanceof CliError)) throw error;
 
-      if (!match) {
         return {
           content: [
             {
               type: 'text',
-              text: `There is no component named \`${name}\` in the @montage-ui/core package. For a full list of components, use the \`list_components\` tool.`,
+              text: `${
+                error.code === 'ERR_UNKNOWN_SECTION'
+                  ? error.message
+                  : `There is no component named \`${name}\` in the @montage-ui/core package.`
+              }${
+                error.suggestions.length > 0
+                  ? ` Did you mean: ${error.suggestions.join(', ')}?`
+                  : ''
+              } For a full list of components, use the \`list_components\` tool.`,
             },
           ],
         };
       }
-
-      const fetchUrl = await getComponentUrl(match.name, version);
-
-      if (!fetchUrl) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Failed to fetch the documentation for ${name} usage guide Montage ui.`,
-            },
-          ],
-        };
-      }
-
-      const response = await fetch(fetchUrl);
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch - ${response.statusText}`);
-      }
-
-      const html = await response.text();
-
-      if (!html) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Failed to parse the documentation for ${name} usage guide Montage ui.`,
-            },
-          ],
-        };
-      }
-
-      const $ = cheerio.load(html);
-      const source = $(DOCS_SELECTOR).html();
-
-      if (!source) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Failed to parse the documentation for ${name} usage guide Montage ui.`,
-            },
-          ],
-        };
-      }
-
-      const text = turndownService.turndown(source);
 
       return {
         content: [
@@ -398,40 +385,46 @@ import { IconBlankColor } from '@montage-ui/icon';
 
   server.registerTool(
     'list_tokens',
-    { description: 'List all of the tokens available from Montage ui' },
-    async () => {
-      return {
-        content: [
-          {
-            type: 'text',
-            text: `The following tokens are available in the @montage-ui/core:
+    {
+      description:
+        'Design tokens of Montage ui. Without a path: how to use tokens and the list of semantic color roles. With a path: the tokens under it with their CSS variable and light/dark values.',
+      inputSchema: z.object({
+        path: z
+          .string()
+          .optional()
+          .describe(
+            'A token or group path, e.g. "foreground.neutral", "semantic.surface", "atomic.blue", "radius"',
+          ),
+      }),
+    },
+    async ({ path }) => {
+      try {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: path
+                ? renderTokens(getTokens(manifest, path))
+                : renderTokenOverview(listTokenGroups(manifest)),
+            },
+          ],
+        };
+      } catch (error) {
+        if (!(error instanceof CliError)) throw error;
 
-${listTokens().join('\n')}
-
-Do not use spacing tokens.
-
-If you want to know more about how to use colors, you can use the \`get_color_usage\` tool for detailed guidance.
-
-You can use these tokens from the @montage-ui/core package.
-For example, you can use them like this: 
-\`\`\`tsx
-import { css } from '@montage-ui/core';
-import type { Theme } from '@montage-ui/core';
-
-const buttonStyle = (theme: Theme) => css\`
-  color: \${theme.semantic.foreground.neutral.primary};
-\`;
-\`\`\`
-
-or with the Typography component like:
-
-\`\`\`tsx
-<Typography color="semantic.foreground.neutral.primary" />
-\`\`\`
-`,
-          },
-        ],
-      };
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `${error.message}${
+                error.suggestions.length > 0
+                  ? ` Did you mean: ${error.suggestions.join(', ')}?`
+                  : ''
+              }`,
+            },
+          ],
+        };
+      }
     },
   );
 
@@ -439,48 +432,11 @@ or with the Typography component like:
     'get_color_usage',
     { description: 'Get the guidelines for how to apply color' },
     async () => {
-      const response = await fetch(
-        `${getDocsBaseUrl(version)}/${DOCS_COLOR_USAGE_URL}`,
-      );
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch - ${response.statusText}`);
-      }
-
-      const html = await response.text();
-
-      if (!html) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Failed to fetch the documentation for color usage guide Montage ui.`,
-            },
-          ],
-        };
-      }
-
-      const $ = cheerio.load(html);
-      const source = $(DOCS_SELECTOR).html();
-
-      if (!source) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Failed to parse the documentation for color usage guide Montage ui.`,
-            },
-          ],
-        };
-      }
-
-      const text = turndownService.turndown(source);
-
       return {
         content: [
           {
             type: 'text',
-            text: `Here is the documentation for color usage guide Montage ui:\n${text}`,
+            text: `${TOKEN_USAGE}\n\n${renderTokens(getTokens(manifest, 'semantic'))}`,
           },
         ],
       };
@@ -494,13 +450,11 @@ or with the Typography component like:
         'List all of the utility functions available from Montage ui',
     },
     async () => {
-      const utilityFunctions = await listUtilityFunctions(version);
-
       return {
         content: [
           {
             type: 'text',
-            text: `The following utility functions are available in the @montage-ui/core:\n- ${utilityFunctions.join('\n- ')}`,
+            text: `The following hooks and utility functions are available in the @montage-ui/core. Names in parentheses are documented by the same guide. Use the \`get_utility_function\` tool for details.\n\n${renderUtilityList(listUtilities(manifest))}`,
           },
         ],
       };
@@ -510,72 +464,46 @@ or with the Typography component like:
   server.registerTool(
     'get_utility_function',
     {
-      description: 'Get the guidelines for how to apply a utility function',
+      description:
+        'Get the guidelines for how to apply a hook or utility function',
       inputSchema: z.object({
         functionName: z
           .string()
           .describe(
-            'The name of the utility function to get documentation for',
+            'The name of the hook or utility function to get documentation for',
           ),
       }),
     },
     async ({ functionName }) => {
-      const fetchUrl = await getUtilityFunctionUrl(functionName, version);
-
-      if (!fetchUrl) {
+      try {
         return {
           content: [
             {
               type: 'text',
-              text: `There is no utility function named \`${functionName}\` in the @montage-ui/core package. For a full list of utility functions, use the \`list_utility_functions\` tool.`,
+              text: renderUtility(
+                getUtility(manifest, functionName),
+                manifest.index.version,
+                'full',
+              ),
             },
           ],
         };
-      }
+      } catch (error) {
+        if (!(error instanceof CliError)) throw error;
 
-      const response = await fetch(fetchUrl);
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch - ${response.statusText}`);
-      }
-
-      const html = await response.text();
-
-      if (!html) {
         return {
           content: [
             {
               type: 'text',
-              text: `Failed to fetch the documentation for ${functionName} usage guide Montage ui.`,
+              text: `There is no utility function named \`${functionName}\` in the @montage-ui/core package.${
+                error.suggestions.length > 0
+                  ? ` Did you mean: ${error.suggestions.join(', ')}?`
+                  : ''
+              } For a full list of utility functions, use the \`list_utility_functions\` tool.`,
             },
           ],
         };
       }
-
-      const $ = cheerio.load(html);
-      const source = $(DOCS_SELECTOR).html();
-
-      if (!source) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Failed to parse the documentation for ${functionName} usage guide Montage ui.`,
-            },
-          ],
-        };
-      }
-
-      const text = turndownService.turndown(source);
-
-      return {
-        content: [
-          {
-            type: 'text',
-            text: `Here is the documentation for ${functionName} usage guide Montage ui:\n${text}`,
-          },
-        ],
-      };
     },
   );
 

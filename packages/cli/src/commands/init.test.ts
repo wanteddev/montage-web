@@ -1,0 +1,105 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { loadManifest } from '../manifest/load';
+import { createProject } from '../test/fixture';
+
+import { init } from './init';
+
+const read = (cwd: string, file: string) =>
+  fs.readFileSync(path.join(cwd, file), 'utf-8');
+
+describe('init', () => {
+  it('creates AGENTS.md and leaves it unchanged on a second run', () => {
+    const cwd = createProject();
+    const manifest = loadManifest(cwd);
+
+    expect(init(manifest, cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'created' },
+    ]);
+    expect(read(cwd, 'AGENTS.md')).toContain('@montage-ui/core 4.4.0');
+    expect(init(manifest, cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'unchanged' },
+    ]);
+  });
+
+  it('replaces only its own block and keeps the rest of the file', () => {
+    const cwd = createProject();
+    const manifest = loadManifest(cwd);
+
+    fs.writeFileSync(
+      path.join(cwd, 'AGENTS.md'),
+      '# Project\n\n<!-- MONTAGE:START 3.0.0 -->\nold\n<!-- MONTAGE:END -->\n\n## After\n',
+    );
+
+    expect(init(manifest, cwd, {})[0]?.status).toBe('updated');
+
+    const content = read(cwd, 'AGENTS.md');
+
+    expect(content.startsWith('# Project\n\n<!-- MONTAGE:START 4.4.0')).toBe(
+      true,
+    );
+    expect(content.endsWith('<!-- MONTAGE:END -->\n\n## After\n')).toBe(true);
+    expect(content).not.toContain('old');
+  });
+
+  it.each([
+    ['a start marker without its end', '<!-- MONTAGE:START 3.0.0 -->\nold\n'],
+    ['an end marker without its start', 'old\n<!-- MONTAGE:END -->\n'],
+    [
+      'two blocks',
+      '<!-- MONTAGE:START 3.0.0 -->\n<!-- MONTAGE:END -->\n\n<!-- MONTAGE:START 3.0.0 -->\n<!-- MONTAGE:END -->\n',
+    ],
+  ])('leaves a file with %s untouched', (_, markers) => {
+    const cwd = createProject();
+    const original = `# Project\n\n${markers}\n## After\n`;
+
+    fs.writeFileSync(path.join(cwd, 'AGENTS.md'), original);
+
+    expect(() => init(loadManifest(cwd), cwd, {})).toThrow(
+      expect.objectContaining({ code: 'ERR_USAGE' }),
+    );
+    expect(read(cwd, 'AGENTS.md')).toBe(original);
+  });
+
+  it('writes no file when one of the targets cannot be updated', () => {
+    const cwd = createProject();
+
+    fs.writeFileSync(
+      path.join(cwd, 'CLAUDE.md'),
+      '<!-- MONTAGE:START 3.0.0 -->\nold\n',
+    );
+
+    expect(() => init(loadManifest(cwd), cwd, {})).toThrow(
+      expect.objectContaining({ code: 'ERR_USAGE' }),
+    );
+    expect(fs.existsSync(path.join(cwd, 'AGENTS.md'))).toBe(false);
+  });
+
+  it('also writes CLAUDE.md unless it already imports AGENTS.md', () => {
+    const standalone = createProject();
+
+    fs.writeFileSync(path.join(standalone, 'CLAUDE.md'), '# Claude\n');
+
+    expect(
+      init(loadManifest(standalone), standalone, {}).map((item) => item.file),
+    ).toEqual(['AGENTS.md', 'CLAUDE.md']);
+
+    const importing = createProject();
+
+    fs.writeFileSync(path.join(importing, 'CLAUDE.md'), '@AGENTS.md\n');
+
+    expect(
+      init(loadManifest(importing), importing, {}).map((item) => item.file),
+    ).toEqual(['AGENTS.md']);
+  });
+
+  it('with check, fails on a stale file and writes nothing', () => {
+    const cwd = createProject();
+
+    expect(() => init(loadManifest(cwd), cwd, { check: true })).toThrow(
+      expect.objectContaining({ code: 'ERR_AGENT_DOCS_STALE' }),
+    );
+    expect(fs.existsSync(path.join(cwd, 'AGENTS.md'))).toBe(false);
+  });
+});

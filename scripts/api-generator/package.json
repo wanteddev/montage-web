@@ -2,7 +2,8 @@
   "name": "@montage-ui/api-generator",
   "private": true,
   "scripts": {
-    "build": "tsx src/index.ts"
+    "build": "tsx src/index.ts",
+    "build:manifest": "tsx src/manifest/index.ts"
   },
   "devDependencies": {
     "tsx": "^4.23.15",

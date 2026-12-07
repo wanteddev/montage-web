@@ -27,7 +27,7 @@ export const meta = {
 //                    guarantee. Not required when codemodBin is passed.
 // Optional args:
 //   codemodBin:     MAINTAINER-ONLY. A command that runs a local codemod build in place of
-//                   the published package, e.g. `node '/abs/montage-web/packages/codemod/dist/cli.js'`
+//                   the published package, e.g. `node '/abs/montage-web/packages/codemod/dist/cli.mjs'`
 //                   — used to test unreleased transforms against a real consumer repo. When
 //                   set, the codemodVersion check is skipped (the state file records
 //                   `codemodVersion: local` plus the command), and every step agent runs this
@@ -344,7 +344,7 @@ if (
   (typeof args.codemodBin !== 'string' || args.codemodBin.trim() === '')
 ) {
   throw new Error(
-    `codemodBin must be a non-empty command string (got ${JSON.stringify(args.codemodBin)}) — e.g. node '/abs/montage-web/packages/codemod/dist/cli.js'`,
+    `codemodBin must be a non-empty command string (got ${JSON.stringify(args.codemodBin)}) — e.g. node '/abs/montage-web/packages/codemod/dist/cli.mjs'`,
   );
 }
 const codemodBin =
