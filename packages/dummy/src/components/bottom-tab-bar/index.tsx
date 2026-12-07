@@ -16,7 +16,28 @@ import {
 import type { DefaultComponentProps } from '@montage-ui/engine';
 
 /**
- * @description A mobile-only bottom tab bar that is rendered only at viewports below the `sm` breakpoint
+ * A presentational bottom tab bar for mobile. It renders UI only.
+ *
+ * @remarks
+ * - Use it for a demo, sandbox, story or visual preview that needs a
+ *   realistic wanted.co.kr layout.
+ * - Do not use it in production. It takes no behavior props (no `onClick`, no
+ *   routing, no state). For product code, copy its structure and rebuild it
+ *   with your own data, links and handlers on `@montage-ui/core` primitives.
+ * - It is meant for viewports below the `sm` breakpoint and does not hide
+ *   itself on larger ones. Wrap it when the page also renders `NavBar`.
+ *
+ * @example
+ * ```tsx
+ * import { BottomTabBar, Footer, NavBar } from '@montage-ui/dummy';
+ *
+ * <>
+ *   <NavBar />
+ *   <main>{children}</main>
+ *   <Footer />
+ *   <BottomTabBar />
+ * </>
+ * ```
  */
 const BottomTabBar = forwardRef<
   HTMLDivElement,

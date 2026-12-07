@@ -1,4 +1,4 @@
-import { findJsDoc, parseBrandDoc } from './brand-doc';
+import { findJsDoc, parseComponentDoc } from './component-doc';
 
 const source = `import { forwardRef } from 'react';
 
@@ -26,9 +26,9 @@ const source = `import { forwardRef } from 'react';
 const LogoWanted = forwardRef(() => null);
 `;
 
-describe('brand doc', () => {
+describe('component doc', () => {
   it('reads description, guidelines and examples from the JSDoc above the component', () => {
-    expect(parseBrandDoc(findJsDoc(source, 'LogoWanted')!)).toEqual({
+    expect(parseComponentDoc(findJsDoc(source, 'LogoWanted')!)).toEqual({
       description: 'The full wordmark, drawn as an inline SVG.',
       guidelines: [
         'Use it as it is.',

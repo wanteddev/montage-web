@@ -5,7 +5,8 @@
     "build": "tsx src/index.ts",
     "build:manifest": "tsx src/manifest/index.ts",
     "build:icon-manifest": "tsx src/manifest/icons.ts",
-    "build:brand-manifest": "tsx src/manifest/brand.ts"
+    "build:brand-manifest": "tsx src/manifest/brand.ts",
+    "build:dummy-manifest": "tsx src/manifest/dummy.ts"
   },
   "devDependencies": {
     "tsx": "^4.23.15",

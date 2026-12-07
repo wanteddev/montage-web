@@ -30,7 +30,22 @@ import {
 import type { DefaultComponentProps } from '@montage-ui/engine';
 
 /**
- * @description A presentational footer component that renders UI only and provides no interactive behavior
+ * A presentational site footer: logo, link list, company info, social icon
+ * buttons and copyright. It renders UI only.
+ *
+ * @remarks
+ * - Use it for a demo, sandbox, story or visual preview that needs a
+ *   realistic wanted.co.kr layout.
+ * - Do not use it in production. It takes no behavior props (no `onClick`, no
+ *   routing, no state). For product code, copy its structure and rebuild it
+ *   with your own data, links and handlers on `@montage-ui/core` primitives.
+ *
+ * @example
+ * ```tsx
+ * import { Footer } from '@montage-ui/dummy';
+ *
+ * <Footer />
+ * ```
  */
 const Footer = forwardRef<HTMLDivElement, DefaultComponentProps<{}, 'div'>>(
   (props, ref) => {

@@ -1,4 +1,4 @@
-export type BrandDoc = {
+export type ComponentDoc = {
   description: string;
   guidelines: Array<string>;
   examples: Array<string>;
@@ -15,11 +15,11 @@ export const findJsDoc = (source: string, name: string) =>
 const unwrap = (text: string) => text.replace(/\s*\n\s*/g, ' ').trim();
 
 /**
- * Reads a brand asset's JSDoc into what the manifest carries: the opening text
+ * Reads a component's JSDoc into what the manifest carries: the opening text
  * is the description, each `-` item under `@remarks` is a guideline, and each
  * `@example` is one example with its code fence removed.
  */
-export const parseBrandDoc = (jsdoc: string): BrandDoc => {
+export const parseComponentDoc = (jsdoc: string): ComponentDoc => {
   const body = jsdoc
     .split('\n')
     .map((line) => line.replace(/^\s*\* ?/, ''))
