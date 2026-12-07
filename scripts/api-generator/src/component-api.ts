@@ -15,9 +15,13 @@ const packages = [
       process.cwd(),
       '../../packages/engine/tsconfig.json',
     ),
-    filter: /components\/force-theme\//,
+    // Re-exported from core, so people import them from core.
+    filter: /components\/(force-theme|box)\//,
   },
 ];
+
+/** core's ThemeProvider sits beside `components`, not inside it. */
+const providerFilter = /\/core\/src\/theme-provider\/index\.tsx$/;
 
 export const getComponentApi = (): Array<ComponentInfo> =>
   packages
@@ -28,8 +32,9 @@ export const getComponentApi = (): Array<ComponentInfo> =>
         .getExportedItems()
         .filter(
           (item) =>
-            item.filePath.match(componentFilter) &&
-            (!filter || item.filePath.match(filter)),
+            (item.filePath.match(componentFilter) &&
+              (!filter || item.filePath.match(filter))) ||
+            (!filter && item.filePath.match(providerFilter)),
         );
 
       return parser.parse(exportDeclarations);
