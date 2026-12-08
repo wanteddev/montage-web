@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.5.0-alpha.2](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.1...v4.5.0-alpha.2) (2026-12-08)
+
+### Bug Fixes
+
+- **cli:** init이 AGENTS.md, CLAUDE.md 모두 덮어씌우는 문제 ([#748](https://github.com/wanteddev/montage-web/issues/748)) ([15cb0ef](https://github.com/wanteddev/montage-web/commit/15cb0efbc3e04cac6ac5f5e704ded8ffbf482f3c))
+
 # [4.5.0-alpha.1](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.0...v4.5.0-alpha.1) (2026-12-07)
 
 ### Features
