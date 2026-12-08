@@ -114,6 +114,58 @@ describe('init', () => {
     ).toEqual(['AGENTS.md']);
   });
 
+  it('leaves a CLAUDE.md that points to AGENTS.md alone, with a note when it is not an import', () => {
+    const cwd = createProject();
+    const claude = '# Claude\n\nRead [AGENTS.md](./AGENTS.md) first.\n';
+
+    fs.writeFileSync(path.join(cwd, 'CLAUDE.md'), claude);
+
+    const results = init(loadManifest(cwd), cwd, {});
+
+    expect(results.map((item) => item.file)).toEqual(['AGENTS.md']);
+    expect(results[0]?.note).toContain('@AGENTS.md');
+    expect(fs.readFileSync(path.join(cwd, 'CLAUDE.md'), 'utf-8')).toBe(claude);
+
+    const importing = createProject();
+
+    fs.writeFileSync(path.join(importing, 'CLAUDE.md'), '@AGENTS.md\n');
+
+    expect(init(loadManifest(importing), importing, {})[0]?.note).toBe(
+      undefined,
+    );
+  });
+
+  it('writes once when CLAUDE.md is a link to AGENTS.md', () => {
+    const cwd = createProject();
+
+    fs.writeFileSync(path.join(cwd, 'AGENTS.md'), '# Agents\n');
+    fs.symlinkSync('AGENTS.md', path.join(cwd, 'CLAUDE.md'));
+
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'updated' },
+    ]);
+    expect(fs.lstatSync(path.join(cwd, 'CLAUDE.md')).isSymbolicLink()).toBe(
+      true,
+    );
+    // The block is now in both names, and the next run still reports one file.
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'unchanged' },
+    ]);
+  });
+
+  it('keeps a block CLAUDE.md already holds current, even when it mentions AGENTS.md', () => {
+    const cwd = createProject();
+
+    fs.writeFileSync(path.join(cwd, 'CLAUDE.md'), '# Claude\n');
+    init(loadManifest(cwd), cwd, {});
+    fs.appendFileSync(path.join(cwd, 'CLAUDE.md'), '\nSee AGENTS.md.\n');
+
+    expect(init(loadManifest(cwd), cwd, {}).map((item) => item.file)).toEqual([
+      'AGENTS.md',
+      'CLAUDE.md',
+    ]);
+  });
+
   it('gives CLAUDE.md a copy when one sits above, since Claude Code then skips AGENTS.md', () => {
     const root = createProject();
     const cwd = path.join(root, 'apps/web');

@@ -87,10 +87,17 @@ type AgentBlock = {
 
 const findAgentBlocks = (cwd: string): Array<AgentBlock> => {
   for (const directory of ancestors(cwd)) {
+    const seen = new Set<string>();
     const blocks = AGENT_FILES.flatMap((file): Array<AgentBlock> => {
       const filePath = path.join(directory, file);
 
       if (!fs.existsSync(filePath)) return [];
+
+      // CLAUDE.md linked to AGENTS.md is one file, reported once.
+      const realPath = fs.realpathSync(filePath);
+
+      if (seen.has(realPath)) return [];
+      seen.add(realPath);
 
       const content = fs.readFileSync(filePath, 'utf-8');
 

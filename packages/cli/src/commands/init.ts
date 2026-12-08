@@ -58,6 +58,8 @@ ${rules ? `Rules\n\n${rules}\n` : ''}${END}`;
 export type InitResult = {
   file: string;
   status: 'created' | 'updated' | 'unchanged' | 'stale';
+  /** Something the user should know about a file `init` chose not to write. */
+  note?: string;
 };
 
 /**
@@ -98,8 +100,10 @@ const applyBlock = (
   return `${current.replace(/\s*$/, '')}\n\n${block}\n`;
 };
 
-const importsAgents = (filePath: string) =>
-  /@(\.\/)?AGENTS\.md/.test(fs.readFileSync(filePath, 'utf-8'));
+/** An `@AGENTS.md` import, which Claude Code follows by itself. */
+const IMPORTS_AGENTS = /@(\.\/)?AGENTS\.md/;
+/** Any mention of AGENTS.md: an import, a link, or a sentence that sends the reader there. */
+const MENTIONS_AGENTS = /(^|[^\w.-])AGENTS\.md\b/;
 
 /** Whether a CLAUDE.md sits above `cwd`, no further up than the repository root. */
 const hasClaudeFileAbove = (cwd: string) => {
@@ -151,18 +155,47 @@ const findBlockDirectory = (cwd: string) => {
  *
  * AGENTS.md is always a target. Claude Code reads AGENTS.md only where no
  * CLAUDE.md exists in the folder or above it, so CLAUDE.md gets its own copy
- * when one exists there without importing AGENTS.md, or when one exists above.
+ * when one exists above, or when one exists there and does not send the reader
+ * to AGENTS.md. A CLAUDE.md that is a link to AGENTS.md is the same file, and
+ * is written once. A CLAUDE.md that mentions AGENTS.md has handed its guidance
+ * over, and stays untouched unless it already holds a block to keep current.
  */
 const defaultTargets = (cwd: string) => {
   const home = findBlockDirectory(cwd) ?? cwd;
   const claudePath = path.join(home, 'CLAUDE.md');
-  const needsClaudeCopy = fs.existsSync(claudePath)
-    ? !importsAgents(claudePath)
-    : hasClaudeFileAbove(home);
+  const relative = (file: string) => path.relative(cwd, path.join(home, file));
 
-  return (needsClaudeCopy ? AGENT_FILES : ['AGENTS.md']).map((file) =>
-    path.relative(cwd, path.join(home, file)),
-  );
+  if (!fs.existsSync(claudePath)) {
+    return {
+      files: (hasClaudeFileAbove(home) ? AGENT_FILES : ['AGENTS.md']).map(
+        relative,
+      ),
+    };
+  }
+
+  const agentsPath = path.join(home, 'AGENTS.md');
+
+  // One file under two names, as when CLAUDE.md is a link to AGENTS.md.
+  if (
+    fs.existsSync(agentsPath) &&
+    fs.realpathSync(claudePath) === fs.realpathSync(agentsPath)
+  ) {
+    return { files: [relative('AGENTS.md')] };
+  }
+
+  const claude = fs.readFileSync(claudePath, 'utf-8');
+
+  if (MARKER.test(claude) || !MENTIONS_AGENTS.test(claude)) {
+    return { files: AGENT_FILES.map(relative) };
+  }
+
+  return {
+    files: [relative('AGENTS.md')],
+    // A sentence or a link depends on the agent following it. Only an import is loaded for sure.
+    note: IMPORTS_AGENTS.test(claude)
+      ? undefined
+      : `${relative('CLAUDE.md')} mentions AGENTS.md without importing it, so it was left as it is. Claude Code loads AGENTS.md by itself only through an \`@AGENTS.md\` line in CLAUDE.md.`,
+  };
 };
 
 export const init = (
@@ -173,7 +206,8 @@ export const init = (
   const invocation = options.invocation ?? DEFAULT_INVOCATION;
   const command = commandFormat(invocation);
   const block = renderAgentDocs(manifest, invocation);
-  const targets = options.files?.length ? options.files : defaultTargets(cwd);
+  const defaults = options.files?.length ? undefined : defaultTargets(cwd);
+  const targets = defaults?.files ?? options.files ?? [];
 
   // Every target is computed before any is written, so a file that cannot be
   // updated stops the command with all of them untouched.
@@ -210,5 +244,9 @@ export const init = (
     );
   }
 
-  return results;
+  const [first, ...rest] = results;
+
+  return first && defaults?.note
+    ? [{ ...first, note: defaults.note }, ...rest]
+    : results;
 };
