@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { name as CLI_PACKAGE } from '../../package.json';
@@ -40,6 +41,7 @@ export const renderAgentDocs = (
   const rules = rulesDoc && renderAgentRules(rulesDoc, command);
 
   return `<!-- MONTAGE:START ${version} — managed by \`montage init\`, edits inside are overwritten -->
+
 ## Montage (@montage-ui/core ${version})
 
 UI in this project is built with Montage, ${components.length} components. Look a component up with the CLI before you use it. Never guess a prop.
@@ -52,7 +54,7 @@ Add \`--json\` to any command for structured output. When a command fails in a w
 
 The CLI needs a signed-in company account. If a command fails with \`ERR_LOGIN_REQUIRED\`, stop and ask the user to run \`${invocation} login\`, then continue once they have.
 
-${rules ? `Rules\n\n${rules}\n` : ''}${END}`;
+${rules ? `Rules\n\n${rules}\n\n` : ''}${END}`;
 };
 
 export type InitResult = {
@@ -80,6 +82,24 @@ export const hasBrokenMarkers = (current: string) => {
   );
 };
 
+const eolOf = (content: string) => (content.includes('\r\n') ? '\r\n' : '\n');
+const withEol = (content: string, eol: string) =>
+  content.replace(/\r?\n/g, eol);
+
+const assertMarkers = (
+  file: string,
+  current: string,
+  command: CommandFormat,
+) => {
+  if (!hasBrokenMarkers(current)) return;
+
+  throw new CliError(
+    'ERR_USAGE',
+    `${file} has an incomplete or repeated Montage block. Keep exactly one \`<!-- MONTAGE:START … -->\` … \`${END}\` pair, or remove the markers, then run \`${command('init')}\` again.`,
+  );
+};
+
+/** The file with the block in it, written in the line endings the file has. */
 const applyBlock = (
   file: string,
   current: string | undefined,
@@ -88,115 +108,248 @@ const applyBlock = (
 ) => {
   if (current === undefined) return `${block}\n`;
 
-  if (hasBrokenMarkers(current)) {
-    throw new CliError(
-      'ERR_USAGE',
-      `${file} has an incomplete or repeated Montage block. Keep exactly one \`<!-- MONTAGE:START … -->\` … \`${END}\` pair, or remove the markers, then run \`${command('init')}\` again.`,
-    );
-  }
+  assertMarkers(file, current, command);
 
-  if (BLOCK.test(current)) return current.replace(BLOCK, () => block);
+  const eol = eolOf(current);
+  const text = withEol(block, eol);
 
-  return `${current.replace(/\s*$/, '')}\n\n${block}\n`;
+  if (BLOCK.test(current)) return current.replace(BLOCK, () => text);
+
+  return `${current.replace(/\s*$/, '')}${eol}${eol}${text}${eol}`;
+};
+
+/** The file without its block, for a file that hands its guidance to AGENTS.md. */
+const removeBlock = (file: string, current: string, command: CommandFormat) => {
+  assertMarkers(file, current, command);
+
+  const found = current.match(BLOCK);
+
+  if (!found || found.index === undefined) return current;
+
+  const eol = eolOf(current);
+  const before = current.slice(0, found.index).replace(/\s*$/, '');
+  const after = current
+    .slice(found.index + found[0].length)
+    .replace(/^\s*/, '');
+
+  if (before && after) return `${before}${eol}${eol}${after}`;
+
+  return before ? `${before}${eol}` : after;
 };
 
 /** An `@AGENTS.md` import, which Claude Code follows by itself. */
-const IMPORTS_AGENTS = /@(\.\/)?AGENTS\.md/;
+const IMPORTS_AGENTS = /@(\.\.?\/)?AGENTS\.md/;
 /** Any mention of AGENTS.md: an import, a link, or a sentence that sends the reader there. */
 const MENTIONS_AGENTS = /(^|[^\w.-])AGENTS\.md\b/;
 
-/** Whether a CLAUDE.md sits above `cwd`, no further up than the repository root. */
-const hasClaudeFileAbove = (cwd: string) => {
-  const [here, ...above] = ancestors(cwd);
-
-  // The repository root has nothing of the project above it.
-  if (here && fs.existsSync(path.join(here, '.git'))) return false;
-
-  for (const directory of above) {
-    if (fs.existsSync(path.join(directory, 'CLAUDE.md'))) return true;
-    if (fs.existsSync(path.join(directory, '.git'))) return false;
-  }
-
-  return false;
-};
-
-const AGENT_FILES = ['AGENTS.md', 'CLAUDE.md'];
+const AGENTS_FILE = 'AGENTS.md';
+/** Where Claude Code reads project instructions, the one it prefers first. */
+const CLAUDE_FILES = ['CLAUDE.md', '.claude/CLAUDE.md'];
+const REPOSITORY_MARKERS = ['.git', '.hg', '.sl'];
+const DEPENDENCY_FIELDS = [
+  'dependencies',
+  'devDependencies',
+  'peerDependencies',
+  'optionalDependencies',
+] as const;
 const MARKER = /<!-- MONTAGE:(START|END)/;
 
+const realPath = (target: string) => {
+  try {
+    return fs.realpathSync(target);
+  } catch {
+    return path.resolve(target);
+  }
+};
+
+/** Agents read the files of the home folder in every project, so no block goes there. */
+const isHomeFolder = (directory: string) => {
+  try {
+    return realPath(directory) === realPath(os.homedir());
+  } catch {
+    return false;
+  }
+};
+
 /**
- * The folder whose agent files already hold a Montage block: `cwd`, or the
- * nearest one above it, no further up than the repository root. A monorepo
- * set up at its root keeps one block there, and a package below it has none
- * of its own.
+ * `cwd` and the folders above it that belong to the same project: up to the
+ * repository root. Where no repository root is found, `cwd` is all there is
+ * to go by, so a block in an unrelated folder above is never picked up.
  */
-const findBlockDirectory = (cwd: string) => {
+const projectFolders = (cwd: string) => {
+  const folders: Array<string> = [];
+
   for (const directory of ancestors(cwd)) {
-    const hasBlock = AGENT_FILES.some((file) => {
-      const filePath = path.join(directory, file);
+    if (isHomeFolder(directory)) break;
 
-      return (
-        fs.existsSync(filePath) &&
-        MARKER.test(fs.readFileSync(filePath, 'utf-8'))
-      );
-    });
+    folders.push(directory);
 
-    if (hasBlock) return directory;
-    if (fs.existsSync(path.join(directory, '.git'))) return undefined;
+    if (
+      REPOSITORY_MARKERS.some((marker) =>
+        fs.existsSync(path.join(directory, marker)),
+      )
+    ) {
+      return folders;
+    }
   }
 
-  return undefined;
+  return [path.resolve(cwd)];
+};
+
+const hasBlock = (directory: string) =>
+  [AGENTS_FILE, ...CLAUDE_FILES].some((file) => {
+    const filePath = path.join(directory, file);
+
+    return (
+      fs.existsSync(filePath) && MARKER.test(fs.readFileSync(filePath, 'utf-8'))
+    );
+  });
+
+const declaresMontage = (directory: string) => {
+  try {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(directory, 'package.json'), 'utf-8'),
+    ) as Record<string, Record<string, string> | undefined>;
+
+    return DEPENDENCY_FIELDS.some((field) =>
+      Object.keys(manifest[field] ?? {}).some((name) =>
+        name.startsWith('@montage-ui/'),
+      ),
+    );
+  } catch {
+    return false;
+  }
 };
 
 /**
- * The files `init` keeps its block in. Where a block already exists, in `cwd`
- * or above, that folder's files are the target, so a run from a workspace
- * package refreshes the block the project has instead of adding a second one.
- * Otherwise the block starts in `cwd`.
- *
- * AGENTS.md is always a target. Claude Code reads AGENTS.md only where no
- * CLAUDE.md exists in the folder or above it, so CLAUDE.md gets its own copy
- * when one exists above, or when one exists there and does not send the reader
- * to AGENTS.md. A CLAUDE.md that is a link to AGENTS.md is the same file, and
- * is written once. A CLAUDE.md that mentions AGENTS.md has handed its guidance
- * over, and stays untouched unless it already holds a block to keep current.
+ * The folder the block lives in. A folder that already holds one, in `cwd` or
+ * above, keeps it, so a run from a workspace package refreshes the block the
+ * project has instead of adding a second one. Otherwise it is the nearest
+ * folder whose package.json depends on a Montage package, and `cwd` when
+ * there is none.
  */
-const defaultTargets = (cwd: string) => {
-  const home = findBlockDirectory(cwd) ?? cwd;
-  const claudePath = path.join(home, 'CLAUDE.md');
-  const relative = (file: string) => path.relative(cwd, path.join(home, file));
+const agentDocsFolder = (cwd: string) => {
+  const folders = projectFolders(cwd);
 
-  if (!fs.existsSync(claudePath)) {
-    return {
-      files: (hasClaudeFileAbove(home) ? AGENT_FILES : ['AGENTS.md']).map(
-        relative,
-      ),
-    };
-  }
-
-  const agentsPath = path.join(home, 'AGENTS.md');
-
-  // One file under two names, as when CLAUDE.md is a link to AGENTS.md.
-  if (
-    fs.existsSync(agentsPath) &&
-    fs.realpathSync(claudePath) === fs.realpathSync(agentsPath)
-  ) {
-    return { files: [relative('AGENTS.md')] };
-  }
-
-  const claude = fs.readFileSync(claudePath, 'utf-8');
-
-  if (MARKER.test(claude) || !MENTIONS_AGENTS.test(claude)) {
-    return { files: AGENT_FILES.map(relative) };
-  }
-
-  return {
-    files: [relative('AGENTS.md')],
-    // A sentence or a link depends on the agent following it. Only an import is loaded for sure.
-    note: IMPORTS_AGENTS.test(claude)
-      ? undefined
-      : `${relative('CLAUDE.md')} mentions AGENTS.md without importing it, so it was left as it is. Claude Code loads AGENTS.md by itself only through an \`@AGENTS.md\` line in CLAUDE.md.`,
-  };
+  return (
+    folders.find(hasBlock) ?? folders.find(declaresMontage) ?? path.resolve(cwd)
+  );
 };
+
+export type AgentDocsEntry = {
+  /** Relative to `cwd`. */
+  file: string;
+  filePath: string;
+  /** `block` keeps the block current in the file, `strip` takes a copy out of it. */
+  action: 'block' | 'strip';
+};
+
+/**
+ * What `init` does to which file, the one definition `init`, `init --check`
+ * and `doctor` share.
+ *
+ * AGENTS.md holds the block. Claude Code skips AGENTS.md wherever the project
+ * has a CLAUDE.md, so the Claude file the project already has holds a copy:
+ * CLAUDE.md, else .claude/CLAUDE.md. It holds none when it mentions AGENTS.md,
+ * since it has then handed its guidance over, and a copy an earlier run left
+ * there is taken out. A CLAUDE.md that is a link to AGENTS.md is the same
+ * file and is written once. No Claude file is created.
+ */
+export const planAgentDocs = (cwd: string) => {
+  const home = agentDocsFolder(cwd);
+  const entry = (file: string, action: AgentDocsEntry['action']) => ({
+    file: path.relative(path.resolve(cwd), path.join(home, file)),
+    filePath: path.join(home, file),
+    action,
+  });
+  const entries: Array<AgentDocsEntry> = [entry(AGENTS_FILE, 'block')];
+  const agentsPath = realPath(path.join(home, AGENTS_FILE));
+  const present = CLAUDE_FILES.filter((file) =>
+    fs.existsSync(path.join(home, file)),
+  );
+  const [claudeFile] = present;
+  let note: string | undefined;
+
+  if (!claudeFile) {
+    // Claude Code skips AGENTS.md wherever a CLAUDE.md exists, also one of a
+    // folder above. No Claude file is created, so the user is told instead.
+    const above = projectFolders(home)
+      .slice(1)
+      .flatMap((directory) =>
+        CLAUDE_FILES.map((file) => path.join(directory, file)),
+      )
+      .find((filePath) => fs.existsSync(filePath));
+
+    if (above) {
+      const shown = (filePath: string) =>
+        path.relative(path.resolve(cwd), filePath) || '.';
+
+      note = `Claude Code does not read ${shown(path.join(home, AGENTS_FILE))} by itself, because ${shown(above)} exists above it. Put a CLAUDE.md beside it that links to it (\`ln -s AGENTS.md CLAUDE.md\`) or holds the line \`@AGENTS.md\`.`;
+    }
+
+    return { home, entries, note };
+  }
+
+  // CLAUDE.md under AGENTS.md's name already holds the block.
+  if (realPath(path.join(home, claudeFile)) === agentsPath) {
+    return { home, entries, note };
+  }
+
+  for (const file of present) {
+    const content = fs.readFileSync(path.join(home, file), 'utf-8');
+    const handsOver = MENTIONS_AGENTS.test(content);
+
+    if (file === claudeFile && !handsOver) {
+      entries.push(entry(file, 'block'));
+    } else if (MARKER.test(content)) {
+      entries.push(entry(file, 'strip'));
+    }
+
+    // A sentence or a link depends on the agent following it. Only an import is loaded for sure.
+    if (file === claudeFile && handsOver && !IMPORTS_AGENTS.test(content)) {
+      note = `${entry(file, 'strip').file} mentions AGENTS.md without importing it, so it was left as it is. Claude Code loads AGENTS.md by itself only through an \`@AGENTS.md\` line there.`;
+    }
+  }
+
+  return { home, entries, note };
+};
+
+export type AgentDocsState = {
+  filePath: string;
+  state: 'current' | 'missing' | 'stale' | 'broken' | 'duplicate';
+};
+
+/**
+ * How each file of the plan stands, without the block to compare with: the
+ * caller says whether a block it found is current.
+ */
+export const inspectAgentDocs = (
+  cwd: string,
+  isCurrent: (block: string) => boolean,
+): Array<AgentDocsState> =>
+  planAgentDocs(cwd).entries.map(({ filePath, action }) => {
+    const content = fs.existsSync(filePath)
+      ? fs.readFileSync(filePath, 'utf-8')
+      : undefined;
+
+    if (content !== undefined && hasBrokenMarkers(content)) {
+      return { filePath, state: 'broken' };
+    }
+
+    const found =
+      content === undefined ? undefined : findAgentDocsBlock(content);
+
+    if (action === 'strip') {
+      return { filePath, state: found ? 'duplicate' : 'current' };
+    }
+
+    if (!found) return { filePath, state: 'missing' };
+
+    return {
+      filePath,
+      state: isCurrent(withEol(found, '\n')) ? 'current' : 'stale',
+    };
+  });
 
 export const init = (
   manifest: Manifest,
@@ -206,13 +359,25 @@ export const init = (
   const invocation = options.invocation ?? DEFAULT_INVOCATION;
   const command = commandFormat(invocation);
   const block = renderAgentDocs(manifest, invocation);
-  const defaults = options.files?.length ? undefined : defaultTargets(cwd);
-  const targets = defaults?.files ?? options.files ?? [];
+  const plan = options.files?.length ? undefined : planAgentDocs(cwd);
+  const entries: Array<AgentDocsEntry> =
+    plan?.entries ??
+    (options.files ?? []).map((file) => ({
+      file,
+      filePath: path.resolve(cwd, file),
+      action: 'block',
+    }));
 
-  // Every target is computed before any is written, so a file that cannot be
+  if (plan && isHomeFolder(plan.home)) {
+    throw new CliError(
+      'ERR_USAGE',
+      'Agent docs are not written into the home folder: agents read the files there in every project. Run init inside a project folder.',
+    );
+  }
+
+  // Every file is computed before any is written, so a file that cannot be
   // updated stops the command with all of them untouched.
-  const plans = targets.map((file) => {
-    const filePath = path.resolve(cwd, file);
+  const changes = entries.map(({ file, filePath, action }) => {
     const current = fs.existsSync(filePath)
       ? fs.readFileSync(filePath, 'utf-8')
       : undefined;
@@ -221,19 +386,24 @@ export const init = (
       file,
       filePath,
       current,
-      next: applyBlock(file, current, block, command),
+      next:
+        action === 'strip'
+          ? removeBlock(file, current ?? '', command)
+          : applyBlock(file, current, block, command),
     };
   });
 
-  const results = plans.map(({ file, filePath, current, next }): InitResult => {
-    if (current === next) return { file, status: 'unchanged' };
-    if (options.check) return { file, status: 'stale' };
+  const results = changes.map(
+    ({ file, filePath, current, next }): InitResult => {
+      if (current === next) return { file, status: 'unchanged' };
+      if (options.check) return { file, status: 'stale' };
 
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, next);
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(filePath, next);
 
-    return { file, status: current === undefined ? 'created' : 'updated' };
-  });
+      return { file, status: current === undefined ? 'created' : 'updated' };
+    },
+  );
 
   const stale = results.filter((result) => result.status === 'stale');
 
@@ -246,7 +416,8 @@ export const init = (
 
   const [first, ...rest] = results;
 
-  return first && defaults?.note
-    ? [{ ...first, note: defaults.note }, ...rest]
+  // A check runs every session, and the note is advice for whoever sets the project up.
+  return first && plan?.note && !options.check
+    ? [{ ...first, note: plan.note }, ...rest]
     : results;
 };

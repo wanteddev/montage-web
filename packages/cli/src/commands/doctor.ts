@@ -12,7 +12,7 @@ import {
   findLockfileConflict,
 } from '../runner';
 
-import { findAgentDocsBlock, hasBrokenMarkers } from './init';
+import { inspectAgentDocs } from './init';
 
 import type { CommandFormat } from '../runner';
 
@@ -37,7 +37,6 @@ const RUNTIME = [
   'lottie',
   'dummy',
 ];
-const AGENT_FILES = ['AGENTS.md', 'CLAUDE.md'];
 const BLOCK_START = /<!-- MONTAGE:START (\S+)/;
 
 const readJson = <T>(filePath: string): T | undefined => {
@@ -70,62 +69,6 @@ const findInstalled = (cwd: string, name: string) => {
   }
 
   return undefined;
-};
-
-/**
- * The Montage blocks an agent working in `cwd` reads: those of the nearest
- * folder that has any, no further up than the repository root. A folder can
- * hold one in AGENTS.md and another in CLAUDE.md, and both have to be current.
- */
-type AgentBlock = {
-  file: string;
-  /** A marker without its pair, or more than one block. */
-  broken: boolean;
-  text?: string;
-  version?: string;
-};
-
-const findAgentBlocks = (cwd: string): Array<AgentBlock> => {
-  for (const directory of ancestors(cwd)) {
-    const seen = new Set<string>();
-    const blocks = AGENT_FILES.flatMap((file): Array<AgentBlock> => {
-      const filePath = path.join(directory, file);
-
-      if (!fs.existsSync(filePath)) return [];
-
-      // CLAUDE.md linked to AGENTS.md is one file, reported once.
-      const realPath = fs.realpathSync(filePath);
-
-      if (seen.has(realPath)) return [];
-      seen.add(realPath);
-
-      const content = fs.readFileSync(filePath, 'utf-8');
-
-      // A marker without its pair is still read by an agent, and `init`
-      // refuses to touch it, so it is reported rather than passed over.
-      if (hasBrokenMarkers(content)) {
-        return [{ file: filePath, broken: true }];
-      }
-
-      const text = findAgentDocsBlock(content);
-
-      return text
-        ? [
-            {
-              file: filePath,
-              broken: false,
-              text,
-              version: text.match(BLOCK_START)?.[1],
-            },
-          ]
-        : [];
-    });
-
-    if (blocks.length > 0) return blocks;
-    if (fs.existsSync(path.join(directory, '.git'))) return [];
-  }
-
-  return [];
 };
 
 /**
@@ -266,20 +209,22 @@ export const runDoctor = (
         },
   );
 
-  const blocks = findAgentBlocks(cwd);
-  // With the block `init` would write, a block is current only when it is
-  // that text: the same test as `init --check`. Without it, the version the
-  // block was stamped with is all there is to compare.
-  const broken = blocks.filter((block) => block.broken);
-  const stale = blocks.filter(
-    (block) =>
-      !block.broken &&
-      (expectedBlock
-        ? block.text !== expectedBlock
-        : block.version !== documentedVersion),
+  // The same plan and the same test as `init --check`. Without the block
+  // `init` would write, the version a block was stamped with is all there is
+  // to compare.
+  const blocks = inspectAgentDocs(cwd, (block) =>
+    expectedBlock
+      ? block === expectedBlock
+      : block.match(BLOCK_START)?.[1] === documentedVersion,
   );
+  const files = (states: Array<(typeof blocks)[number]['state']>) =>
+    blocks
+      .filter((block) => states.includes(block.state))
+      .map((block) => block.filePath);
+  const broken = files(['broken']);
+  const stale = files(['missing', 'stale', 'duplicate']);
 
-  if (blocks.length === 0) {
+  if (blocks.every((block) => block.state === 'missing')) {
     checks.push({
       id: 'agent-docs',
       status: 'warn',
@@ -290,21 +235,21 @@ export const runDoctor = (
     checks.push({
       id: 'agent-docs',
       status: 'warn',
-      message: `Incomplete or repeated Montage block: ${broken.map((block) => block.file).join(', ')}.`,
+      message: `Incomplete or repeated Montage block: ${broken.join(', ')}.`,
       fix: `Keep exactly one \`<!-- MONTAGE:START … -->\` … \`<!-- MONTAGE:END -->\` pair, or remove the markers, then run \`${command('init')}\`.`,
     });
   } else if (stale.length > 0) {
     checks.push({
       id: 'agent-docs',
       status: 'warn',
-      message: `Out of date for ${CORE}@${documentedVersion}: ${stale.map((block) => block.file).join(', ')}.`,
+      message: `Out of date for ${CORE}@${documentedVersion}: ${stale.join(', ')}.`,
       fix: `Run \`${command('init')}\`.`,
     });
   } else {
     checks.push({
       id: 'agent-docs',
       status: 'ok',
-      message: blocks.map((block) => block.file).join(', '),
+      message: files(['current']).join(', '),
     });
   }
 

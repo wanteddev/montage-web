@@ -40,7 +40,7 @@ Then:
 - **There is no block.** Set the project up:
   1. Ask the user first. Setup adds a dev dependency and writes to `AGENTS.md` or `CLAUDE.md`. If they decline, use the "CLI not installed" form of `<run>` and go to step 3.
   2. Add `@montage-ui/cli` as a dev dependency at the same version as core, pinned exactly when core is.
-  3. Run `<run> init`. It writes the block into `AGENTS.md`, and into `CLAUDE.md` as well when Claude Code would otherwise not read `AGENTS.md`.
+  3. Run `<run> init`. It writes the block into `AGENTS.md`, and into a `CLAUDE.md` the project already has unless that file points to `AGENTS.md`. It creates no `CLAUDE.md`.
   4. Follow the block from then on.
 
 `<run> init` needs a signed-in session (see step 4).

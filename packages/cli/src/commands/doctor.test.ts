@@ -91,6 +91,30 @@ describe('doctor', () => {
     expect(check?.message).not.toContain('AGENTS.md');
   });
 
+  it('agrees with init --check about a CLAUDE.md that has no block yet', () => {
+    const cwd = createProject();
+    const current =
+      '<!-- MONTAGE:START 4.4.0 -->\ncurrent\n<!-- MONTAGE:END -->';
+
+    write(cwd, 'AGENTS.md', current);
+    write(cwd, 'CLAUDE.md', '# Claude\n');
+
+    const check = runDoctor(cwd, undefined, current).find(
+      (item) => item.id === 'agent-docs',
+    );
+
+    expect(check).toMatchObject({ status: 'warn' });
+    expect(check?.message).toContain('CLAUDE.md');
+
+    write(cwd, 'CLAUDE.md', '@AGENTS.md\n');
+
+    expect(
+      runDoctor(cwd, undefined, current).find(
+        (item) => item.id === 'agent-docs',
+      ),
+    ).toMatchObject({ status: 'ok' });
+  });
+
   it('reports a block that lost its end marker instead of looking past it', () => {
     const root = createProject();
     const cwd = path.join(root, 'apps/web');
