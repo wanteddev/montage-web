@@ -10,6 +10,7 @@ import {
 } from '../agent-text';
 import { CliError } from '../errors';
 import { ancestors, commandFormat } from '../runner';
+import { declaredDependencies } from '../workspace';
 
 import type { Manifest } from '../manifest/load';
 import type { CommandFormat } from '../runner';
@@ -146,12 +147,6 @@ const AGENTS_FILE = 'AGENTS.md';
 /** Where Claude Code reads project instructions, the one it prefers first. */
 const CLAUDE_FILES = ['CLAUDE.md', '.claude/CLAUDE.md'];
 const REPOSITORY_MARKERS = ['.git', '.hg', '.sl'];
-const DEPENDENCY_FIELDS = [
-  'dependencies',
-  'devDependencies',
-  'peerDependencies',
-  'optionalDependencies',
-] as const;
 const MARKER = /<!-- MONTAGE:(START|END)/;
 
 const realPath = (target: string) => {
@@ -205,21 +200,10 @@ const hasBlock = (directory: string) =>
     );
   });
 
-const declaresMontage = (directory: string) => {
-  try {
-    const manifest = JSON.parse(
-      fs.readFileSync(path.join(directory, 'package.json'), 'utf-8'),
-    ) as Record<string, Record<string, string> | undefined>;
-
-    return DEPENDENCY_FIELDS.some((field) =>
-      Object.keys(manifest[field] ?? {}).some((name) =>
-        name.startsWith('@montage-ui/'),
-      ),
-    );
-  } catch {
-    return false;
-  }
-};
+const declaresMontage = (directory: string) =>
+  declaredDependencies(directory).some((name) =>
+    name.startsWith('@montage-ui/'),
+  );
 
 /**
  * The folder the block lives in. A folder that already holds one, in `cwd` or

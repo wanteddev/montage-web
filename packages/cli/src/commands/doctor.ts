@@ -11,6 +11,7 @@ import {
   detectPackageManager,
   findLockfileConflict,
 } from '../runner';
+import { renderDependents } from '../workspace';
 
 import { inspectAgentDocs } from './init';
 
@@ -86,12 +87,16 @@ export const runDoctor = (
   const core = findInstalled(cwd, CORE);
 
   if (!core?.version) {
+    const dependents = renderDependents(cwd, CORE);
+
     return [
       {
         id: 'core',
         status: 'fail',
         message: `${CORE} is not installed in ${cwd}.`,
-        fix: `Install ${CORE}, or run from the package that depends on it (--cwd <dir>).`,
+        fix: dependents
+          ? `Run from a package that depends on it:\n${dependents}`
+          : `Install ${CORE}, or run from the package that depends on it (--cwd <dir>).`,
       },
     ];
   }

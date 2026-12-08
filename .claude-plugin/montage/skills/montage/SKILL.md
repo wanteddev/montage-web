@@ -80,15 +80,15 @@ Then:
 
 ## 4. When a command fails
 
-| Error                                                                                      | What to do                                                                                                                                    |
-| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ERR_LOGIN_REQUIRED`                                                                       | Stop and ask the user to run `<run> login`. Do not run it yourself: it opens a browser and waits for them. Continue once they have signed in. |
-| `ERR_LOGIN_FAILED`, `ERR_AUTH_UNREACHABLE`                                                 | Tell the user. The sign-in was cancelled, timed out, or the sign-in server could not be reached.                                              |
-| `ERR_CORE_NOT_FOUND`                                                                       | `@montage-ui/core` is not installed here. Run from the package that depends on it, or pass `--cwd <dir>`.                                     |
-| `ERR_MANIFEST_NOT_FOUND`                                                                   | A package is too old to have a manifest, or the CLI is older than the package. The message names what to upgrade. Pass it on to the user.     |
-| `ERR_ICON_PACKAGE_NOT_FOUND`, `ERR_BRAND_PACKAGE_NOT_FOUND`, `ERR_DUMMY_PACKAGE_NOT_FOUND` | The project does not install that package. Ask before adding it, at the same version as core.                                                 |
-| `ERR_UNKNOWN_*`                                                                            | The error lists the closest names. Pick from them, or run `search`.                                                                           |
-| `ERR_USAGE`                                                                                | The message says which option or argument the command does not take.                                                                          |
+| Error                                                                                      | What to do                                                                                                                                            |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ERR_LOGIN_REQUIRED`                                                                       | Stop and ask the user to run `<run> login`. Do not run it yourself: it opens a browser and waits for them. Continue once they have signed in.         |
+| `ERR_LOGIN_FAILED`, `ERR_AUTH_UNREACHABLE`                                                 | Tell the user. The sign-in was cancelled, timed out, or the sign-in server could not be reached.                                                      |
+| `ERR_CORE_NOT_FOUND`                                                                       | `@montage-ui/core` is not installed here. In a monorepo the error lists the packages that depend on it as `--cwd` values. Run again with one of them. |
+| `ERR_MANIFEST_NOT_FOUND`                                                                   | A package is too old to have a manifest, or the CLI is older than the package. The message names what to upgrade. Pass it on to the user.             |
+| `ERR_ICON_PACKAGE_NOT_FOUND`, `ERR_BRAND_PACKAGE_NOT_FOUND`, `ERR_DUMMY_PACKAGE_NOT_FOUND` | The project does not install that package. Ask before adding it, at the same version as core.                                                         |
+| `ERR_UNKNOWN_*`                                                                            | The error lists the closest names. Pick from them, or run `search`.                                                                                   |
+| `ERR_USAGE`                                                                                | The message says which option or argument the command does not take.                                                                                  |
 
 For anything else, run `<run> doctor`. It needs no login. It checks versions, the manifest, the agent docs and the login, and prints a fix for each problem.
 

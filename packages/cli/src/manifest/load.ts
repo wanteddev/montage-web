@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { CliError } from '../errors';
+import { renderDependents } from '../workspace';
 
 import { MANIFEST_SCHEMA_VERSION } from './types';
 
@@ -80,9 +81,13 @@ export const loadManifest = (cwd: string): Manifest => {
   const corePackagePath = findPackage(cwd, CORE_PACKAGE);
 
   if (!corePackagePath) {
+    const dependents = renderDependents(cwd, CORE_PACKAGE);
+
     throw new CliError(
       'ERR_CORE_NOT_FOUND',
-      `${CORE_PACKAGE} is not installed in ${cwd}. Install it, or pass --cwd <project>.`,
+      dependents
+        ? `${CORE_PACKAGE} is not installed in ${cwd}. These packages below it depend on it. Run again with one of:\n${dependents}`
+        : `${CORE_PACKAGE} is not installed in ${cwd}. Install it, or pass --cwd <project>.`,
     );
   }
 
