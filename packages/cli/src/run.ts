@@ -505,7 +505,10 @@ const COMMANDS: Array<Command> = [
         type: 'init',
         data: { files: results },
         text: results
-          .map((result) => `${result.status}: ${result.file}`)
+          .flatMap((result) => [
+            `${result.status}: ${result.file}`,
+            ...(result.note ? [`note: ${result.note}`] : []),
+          ])
           .join('\n'),
       };
     },

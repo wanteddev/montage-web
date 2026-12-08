@@ -40,7 +40,7 @@ Then:
 - **There is no block.** Set the project up:
   1. Ask the user first. Setup adds a dev dependency and writes to `AGENTS.md` or `CLAUDE.md`. If they decline, use the "CLI not installed" form of `<run>` and go to step 3.
   2. Add `@montage-ui/cli` as a dev dependency at the same version as core, pinned exactly when core is.
-  3. Run `<run> init`. It writes the block into `AGENTS.md`, and into `CLAUDE.md` as well when Claude Code would otherwise not read `AGENTS.md`.
+  3. Run `<run> init`. It writes the block into `AGENTS.md`, and into a `CLAUDE.md` the project already has unless that file points to `AGENTS.md`. It creates no `CLAUDE.md`.
   4. Follow the block from then on.
 
 `<run> init` needs a signed-in session (see step 4).
@@ -80,15 +80,15 @@ Then:
 
 ## 4. When a command fails
 
-| Error                                                                                      | What to do                                                                                                                                    |
-| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ERR_LOGIN_REQUIRED`                                                                       | Stop and ask the user to run `<run> login`. Do not run it yourself: it opens a browser and waits for them. Continue once they have signed in. |
-| `ERR_LOGIN_FAILED`, `ERR_AUTH_UNREACHABLE`                                                 | Tell the user. The sign-in was cancelled, timed out, or the sign-in server could not be reached.                                              |
-| `ERR_CORE_NOT_FOUND`                                                                       | `@montage-ui/core` is not installed here. Run from the package that depends on it, or pass `--cwd <dir>`.                                     |
-| `ERR_MANIFEST_NOT_FOUND`                                                                   | A package is too old to have a manifest, or the CLI is older than the package. The message names what to upgrade. Pass it on to the user.     |
-| `ERR_ICON_PACKAGE_NOT_FOUND`, `ERR_BRAND_PACKAGE_NOT_FOUND`, `ERR_DUMMY_PACKAGE_NOT_FOUND` | The project does not install that package. Ask before adding it, at the same version as core.                                                 |
-| `ERR_UNKNOWN_*`                                                                            | The error lists the closest names. Pick from them, or run `search`.                                                                           |
-| `ERR_USAGE`                                                                                | The message says which option or argument the command does not take.                                                                          |
+| Error                                                                                      | What to do                                                                                                                                            |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ERR_LOGIN_REQUIRED`                                                                       | Stop and ask the user to run `<run> login`. Do not run it yourself: it opens a browser and waits for them. Continue once they have signed in.         |
+| `ERR_LOGIN_FAILED`, `ERR_AUTH_UNREACHABLE`                                                 | Tell the user. The sign-in was cancelled, timed out, or the sign-in server could not be reached.                                                      |
+| `ERR_CORE_NOT_FOUND`                                                                       | `@montage-ui/core` is not installed here. In a monorepo the error lists the packages that depend on it as `--cwd` values. Run again with one of them. |
+| `ERR_MANIFEST_NOT_FOUND`                                                                   | A package is too old to have a manifest, or the CLI is older than the package. The message names what to upgrade. Pass it on to the user.             |
+| `ERR_ICON_PACKAGE_NOT_FOUND`, `ERR_BRAND_PACKAGE_NOT_FOUND`, `ERR_DUMMY_PACKAGE_NOT_FOUND` | The project does not install that package. Ask before adding it, at the same version as core.                                                         |
+| `ERR_UNKNOWN_*`                                                                            | The error lists the closest names. Pick from them, or run `search`.                                                                                   |
+| `ERR_USAGE`                                                                                | The message says which option or argument the command does not take.                                                                                  |
 
 For anything else, run `<run> doctor`. It needs no login. It checks versions, the manifest, the agent docs and the login, and prints a fix for each problem.
 

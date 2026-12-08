@@ -38,7 +38,7 @@ pnpm exec montage logout
 
 ### 에이전트 문서 설정
 
-`init`을 한 번 실행합니다. `AGENTS.md`에 코딩 에이전트용 Montage 안내를 작성합니다. `CLAUDE.md`가 있고 `AGENTS.md`를 import하지 않으면 `CLAUDE.md`에도 작성합니다.
+`init`을 한 번 실행합니다. `AGENTS.md`에 코딩 에이전트용 Montage 안내를 작성합니다. `CLAUDE.md`가 있고 `AGENTS.md`를 언급하지 않으면 `CLAUDE.md`에도 작성합니다.
 
 ```sh
 pnpm exec montage init

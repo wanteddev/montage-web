@@ -38,7 +38,7 @@ pnpm exec montage logout
 
 ### Set up agent docs
 
-Run `init` once. It writes a Montage guide for coding agents into `AGENTS.md`. It also writes to `CLAUDE.md` when that file exists and does not import `AGENTS.md`.
+Run `init` once. It writes a Montage guide for coding agents into `AGENTS.md`. It also writes to `CLAUDE.md` when that file exists and does not mention `AGENTS.md`.
 
 ```sh
 pnpm exec montage init

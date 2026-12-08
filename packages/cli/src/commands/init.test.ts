@@ -96,7 +96,7 @@ describe('init', () => {
     expect(fs.existsSync(path.join(cwd, 'AGENTS.md'))).toBe(false);
   });
 
-  it('also writes CLAUDE.md unless it already imports AGENTS.md', () => {
+  it('also writes a CLAUDE.md the project has, unless it imports AGENTS.md', () => {
     const standalone = createProject();
 
     fs.writeFileSync(path.join(standalone, 'CLAUDE.md'), '# Claude\n');
@@ -114,7 +114,71 @@ describe('init', () => {
     ).toEqual(['AGENTS.md']);
   });
 
-  it('gives CLAUDE.md a copy when one sits above, since Claude Code then skips AGENTS.md', () => {
+  it('leaves a CLAUDE.md that points to AGENTS.md alone, with a note when it is not an import', () => {
+    const cwd = createProject();
+    const claude = '# Claude\n\nRead [AGENTS.md](./AGENTS.md) first.\n';
+
+    fs.writeFileSync(path.join(cwd, 'CLAUDE.md'), claude);
+
+    const results = init(loadManifest(cwd), cwd, {});
+
+    expect(results.map((item) => item.file)).toEqual(['AGENTS.md']);
+    expect(results[0]?.note).toContain('@AGENTS.md');
+    expect(fs.readFileSync(path.join(cwd, 'CLAUDE.md'), 'utf-8')).toBe(claude);
+    expect(init(loadManifest(cwd), cwd, { check: true })[0]?.note).toBe(
+      undefined,
+    );
+
+    const importing = createProject();
+
+    fs.writeFileSync(path.join(importing, 'CLAUDE.md'), '@AGENTS.md\n');
+
+    expect(init(loadManifest(importing), importing, {})[0]?.note).toBe(
+      undefined,
+    );
+  });
+
+  it('writes once when CLAUDE.md is a link to AGENTS.md', () => {
+    const cwd = createProject();
+
+    fs.writeFileSync(path.join(cwd, 'AGENTS.md'), '# Agents\n');
+    fs.symlinkSync('AGENTS.md', path.join(cwd, 'CLAUDE.md'));
+
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'updated' },
+    ]);
+    expect(fs.lstatSync(path.join(cwd, 'CLAUDE.md')).isSymbolicLink()).toBe(
+      true,
+    );
+    // The block is now in both names, and the next run still reports one file.
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'unchanged' },
+    ]);
+  });
+
+  it('takes its copy out of a CLAUDE.md that has come to point at AGENTS.md', () => {
+    const cwd = createProject();
+
+    fs.writeFileSync(path.join(cwd, 'CLAUDE.md'), '# Claude\n');
+    init(loadManifest(cwd), cwd, {});
+    expect(read(cwd, 'CLAUDE.md')).toContain('MONTAGE:START');
+
+    fs.appendFileSync(path.join(cwd, 'CLAUDE.md'), '\n@AGENTS.md\n');
+
+    expect(() => init(loadManifest(cwd), cwd, { check: true })).toThrow(
+      /CLAUDE\.md/,
+    );
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'unchanged' },
+      { file: 'CLAUDE.md', status: 'updated' },
+    ]);
+    expect(read(cwd, 'CLAUDE.md')).toBe('# Claude\n\n@AGENTS.md\n');
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'unchanged' },
+    ]);
+  });
+
+  it('creates no Claude file below a CLAUDE.md of a folder above, and says how to have the block read', () => {
     const root = createProject();
     const cwd = path.join(root, 'apps/web');
 
@@ -122,13 +186,80 @@ describe('init', () => {
     fs.mkdirSync(cwd, { recursive: true });
     fs.writeFileSync(path.join(root, 'CLAUDE.md'), '# Root\n');
 
+    const [created] = init(loadManifest(cwd), cwd, {});
+
+    expect(created).toMatchObject({ file: 'AGENTS.md', status: 'created' });
+    // Claude Code skips this AGENTS.md, so the user is told how to have it read.
+    expect(created?.note).toContain(path.join('..', '..', 'CLAUDE.md'));
+    expect(created?.note).toContain('ln -s AGENTS.md CLAUDE.md');
+    expect(fs.existsSync(path.join(cwd, 'CLAUDE.md'))).toBe(false);
+    expect(read(root, 'CLAUDE.md')).toBe('# Root\n');
+
+    fs.symlinkSync('AGENTS.md', path.join(cwd, 'CLAUDE.md'));
+
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'unchanged' },
+    ]);
+  });
+
+  it('uses .claude/CLAUDE.md when the project has no CLAUDE.md', () => {
+    const cwd = createProject();
+
+    fs.mkdirSync(path.join(cwd, '.claude'));
+    fs.writeFileSync(path.join(cwd, '.claude/CLAUDE.md'), '# Claude\n');
+
     expect(init(loadManifest(cwd), cwd, {}).map((item) => item.file)).toEqual([
       'AGENTS.md',
-      'CLAUDE.md',
+      path.join('.claude', 'CLAUDE.md'),
     ]);
-    expect(init(loadManifest(root), root, {}).map((item) => item.file)).toEqual(
-      ['AGENTS.md', 'CLAUDE.md'],
+  });
+
+  it('writes to the folder whose package.json depends on Montage', () => {
+    const root = createProject();
+    const app = path.join(root, 'apps/web');
+    const cwd = path.join(app, 'src');
+
+    fs.mkdirSync(path.join(root, '.git'));
+    fs.mkdirSync(cwd, { recursive: true });
+    fs.writeFileSync(
+      path.join(app, 'package.json'),
+      JSON.stringify({ dependencies: { '@montage-ui/core': '4.4.0' } }),
     );
+
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: path.join('..', 'AGENTS.md'), status: 'created' },
+    ]);
+  });
+
+  it('does not reach for a block above a folder that is in no repository', () => {
+    const root = createProject();
+    const cwd = path.join(root, 'nested/app');
+    const above = '<!-- MONTAGE:START 1 -->\nx\n<!-- MONTAGE:END -->\n';
+
+    fs.mkdirSync(cwd, { recursive: true });
+    fs.writeFileSync(path.join(root, 'AGENTS.md'), above);
+
+    expect(init(loadManifest(cwd), cwd, {})).toEqual([
+      { file: 'AGENTS.md', status: 'created' },
+    ]);
+    expect(read(root, 'AGENTS.md')).toBe(above);
+  });
+
+  it('keeps the line endings of the file, and a blank line inside each marker', () => {
+    const cwd = createProject();
+
+    fs.writeFileSync(path.join(cwd, 'AGENTS.md'), '# A\r\n\r\ntext\r\n');
+    init(loadManifest(cwd), cwd, {});
+
+    const content = read(cwd, 'AGENTS.md');
+
+    expect(content.replace(/\r\n/g, '')).not.toContain('\n');
+    // A markdown formatter adds these blank lines, and the check must still pass after it.
+    expect(content).toMatch(/overwritten -->\r\n\r\n## Montage/);
+    expect(content).toMatch(/\r\n\r\n<!-- MONTAGE:END -->\r\n$/);
+    expect(init(loadManifest(cwd), cwd, { check: true })).toEqual([
+      { file: 'AGENTS.md', status: 'unchanged' },
+    ]);
   });
 
   it('refreshes the block a folder above already has instead of adding one', () => {
