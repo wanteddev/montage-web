@@ -66,7 +66,7 @@ montage icon 삭제                        # 뜻으로 아이콘 검색 (한글�
 montage icon bookmark solid              # 모든 단어가 일치해야 함 (solid / outlined로 스타일 지정)
 montage icon --list                      # 전체 아이콘 이름
 montage brand                            # 원티드 로고, props와 사용 규칙 (심볼만 필요하면 montage icon symbol)
-montage search "bottom sheet"            # 용도로 컴포넌트·훅·유틸리티·색상 역할·아이콘 검색
+montage search "bottom sheet"            # 용도로 컴포넌트·훅·유틸리티·색상 역할·아이콘·가이드 검색
 montage dummy                            # 데모·프리뷰용 NavBar, Footer, BottomTabBar
 montage docs                             # 주제별 가이드 목록
 montage docs layout                      # 페이지 골격, 레이아웃 컴포넌트, 간격, 반응형

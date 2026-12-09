@@ -43,7 +43,7 @@ export {
   loadIconManifest,
   loadManifest,
 } from './manifest/load';
-export { searchComponents } from './manifest/search';
+export { searchComponents, searchDocs } from './manifest/search';
 export { MANIFEST_SCHEMA_VERSION } from './manifest/types';
 
 export type { ComponentAnswer, Detail } from './commands/component';

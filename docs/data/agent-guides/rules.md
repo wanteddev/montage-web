@@ -1,5 +1,6 @@
 ---
 description: Rules for building UI with Montage, and the check to run before finishing
+keywords: 규칙, 체크리스트, 주의사항, checklist
 ---
 
 # Rules

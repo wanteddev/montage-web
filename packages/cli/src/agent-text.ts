@@ -5,13 +5,14 @@
  */
 import { withCommandFormat } from './runner';
 
+import type { ManifestDocEntry } from './manifest/types';
 import type { CommandFormat } from './runner';
 
 /** What to type after the CLI, and what it prints. */
 const COMMANDS: Array<[rest: string, summary: string]> = [
   [
     'search "<what you need>"',
-    'a component, hook, utility, token or icon, by need',
+    'a component, hook, utility, token, icon or guide, by need',
   ],
   ['component --list', 'every component, grouped by category'],
   ['component <Name>', 'props, section titles, one example'],
@@ -40,24 +41,35 @@ const COMMANDS: Array<[rest: string, summary: string]> = [
     'placeholder NavBar, Footer and BottomTabBar for demos and previews',
   ],
   ['docs', 'guides by topic'],
-  ['docs layout', 'page skeleton, layout components, spacing, responsive'],
-  ['docs styling', 'sx and style files, colors, opacity, shadows, typography'],
-  ['docs figma', 'rules for implementing a Figma design'],
-  ['docs getting-started', 'install and setup steps for a new project'],
 ];
 
-/** The command list as a shell block, comments aligned. */
-export const renderAgentCommands = (command: CommandFormat) => {
-  const lines = COMMANDS.map(([rest, summary]) => [command(rest), summary]);
+/** The name of the guide that holds the rules, among the manifest's docs. */
+export const RULES_DOC = 'rules';
+
+const lowerFirst = (text: string) =>
+  text.charAt(0).toLowerCase() + text.slice(1);
+
+/**
+ * The command list as a shell block, comments aligned. The guides are the
+ * installed core's own, so a topic added later is listed without a change
+ * here. The rules guide is left out: the block quotes it in full.
+ */
+export const renderAgentCommands = (
+  command: CommandFormat,
+  docs: Array<ManifestDocEntry> = [],
+) => {
+  const lines = [
+    ...COMMANDS,
+    ...docs
+      .filter((doc) => doc.name !== RULES_DOC)
+      .map((doc) => [`docs ${doc.name}`, lowerFirst(doc.description)]),
+  ].map(([rest, summary]) => [command(rest!), summary]);
   const width = Math.max(...lines.map(([line]) => line!.length));
 
   return lines
     .map(([line, summary]) => `${line!.padEnd(width)}  # ${summary}`)
     .join('\n');
 };
-
-/** The name of the guide that holds the rules, among the manifest's docs. */
-export const RULES_DOC = 'rules';
 
 /**
  * The rules as a list, from the `rules` guide: its bullet lines, with each

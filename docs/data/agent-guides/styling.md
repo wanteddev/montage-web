@@ -1,5 +1,6 @@
 ---
 description: sx and style files, conditional styles, colors, opacity, shadows, and typography
+keywords: 스타일, 스타일링, sx, 색상, 컬러, 그림자, shadow, 타이포그래피, typography, 불투명도, opacity, 조건부 스타일
 ---
 
 # Styling

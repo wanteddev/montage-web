@@ -4,12 +4,20 @@ import path from 'node:path';
 import { loadManifest } from '../manifest/load';
 import { createProject } from '../test/fixture';
 
-import { init } from './init';
+import { init, renderAgentDocs } from './init';
 
 const read = (cwd: string, file: string) =>
   fs.readFileSync(path.join(cwd, file), 'utf-8');
 
 describe('init', () => {
+  it('lists the guides of the installed core, and quotes the rules instead of listing them', () => {
+    const block = renderAgentDocs(loadManifest(createProject()));
+
+    expect(block).toContain('cli docs layout ');
+    expect(block).toContain('# where things go on a page');
+    expect(block).not.toContain('cli docs rules');
+  });
+
   it('creates AGENTS.md and leaves it unchanged on a second run', () => {
     const cwd = createProject();
     const manifest = loadManifest(cwd);
