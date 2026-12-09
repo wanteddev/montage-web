@@ -1,7 +1,7 @@
 /**
  * The commands and rules a coding agent is told about Montage. `montage init`
- * writes them into a project's agent docs, and the `montage` plugin skill
- * carries the same text, so both are rendered from here and cannot drift.
+ * writes them into a project's agent docs. The `montage` plugin skill points to
+ * that block and carries neither.
  */
 import { withCommandFormat } from './runner';
 
@@ -62,7 +62,7 @@ export const RULES_DOC = 'rules';
 /**
  * The rules as a list, from the `rules` guide: its bullet lines, with each
  * command written for the reader. The guide is the one place the rules are
- * written, so `init`, the skill and the MCP server all read it.
+ * written, so `init` and the MCP server both read it.
  */
 export const renderAgentRules = (rulesDoc: string, command: CommandFormat) =>
   withCommandFormat(
@@ -72,31 +72,3 @@ export const renderAgentRules = (rulesDoc: string, command: CommandFormat) =>
       .join('\n'),
     command,
   );
-
-const GENERATED = (name: string) =>
-  new RegExp(
-    `(<!-- GENERATED:${name}[^>]*-->\\n)[\\s\\S]*?(<!-- /GENERATED:${name} -->)`,
-  );
-
-/**
- * A skill's text with its generated parts rewritten. The skill names the CLI
- * as `<run>`, since it is read before the project's own form is known.
- */
-export const syncSkill = (source: string, rulesDoc: string) => {
-  const command: CommandFormat = (rest) => `<run> ${rest}`;
-  const parts: Record<string, string> = {
-    commands: `\`\`\`bash\n${renderAgentCommands(command)}\n\`\`\``,
-    rules: renderAgentRules(rulesDoc, command),
-  };
-
-  return Object.entries(parts).reduce((text, [name, content]) => {
-    if (!GENERATED(name).test(text)) {
-      throw new Error(`The skill has no GENERATED:${name} part.`);
-    }
-
-    return text.replace(
-      GENERATED(name),
-      (_, open: string, close: string) => `${open}\n${content}\n\n${close}`,
-    );
-  }, source);
-};
