@@ -53,7 +53,7 @@ import {
   loadIconManifest,
   loadManifest,
 } from './manifest/load';
-import { searchComponents } from './manifest/search';
+import { searchComponents, searchDocs } from './manifest/search';
 import {
   CLI_BIN,
   commandFormat,
@@ -440,7 +440,7 @@ const COMMANDS: Array<Command> = [
     help: [
       [
         'search <query>',
-        'Find a component, hook, utility, token or icon by need',
+        'Find a component, hook, utility, token, icon or guide by need',
       ],
     ],
     session: true,
@@ -459,6 +459,7 @@ const COMMANDS: Array<Command> = [
       const dummy = optional(() => loadDummyManifest(cwd));
       const results = [
         ...searchComponents(manifest, query),
+        ...searchDocs(manifest, query),
         ...(icons ? iconSearchResults(icons, query) : []),
         ...(brand ? brandSearchResults(brand, query) : []),
         ...(dummy ? dummySearchResults(dummy, query) : []),

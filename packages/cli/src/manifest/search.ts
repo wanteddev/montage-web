@@ -2,7 +2,15 @@ import type { Manifest } from './load';
 import type { ManifestIndexEntry, ManifestUtilityEntry } from './types';
 
 export type SearchResult = {
-  kind: 'component' | 'hook' | 'utility' | 'token' | 'icon' | 'brand' | 'dummy';
+  kind:
+    | 'component'
+    | 'hook'
+    | 'utility'
+    | 'token'
+    | 'icon'
+    | 'brand'
+    | 'dummy'
+    | 'doc';
   /** The command that prints this result in full. */
   command: string;
   name: string;
@@ -358,6 +366,88 @@ export const searchComponents = (
         name: entry.path,
         slug: entry.path,
         category: 'token',
+        description: entry.description,
+        matched,
+        score,
+      });
+    }
+  }
+
+  return results.sort(
+    (a, b) => b.score - a.score || a.name.localeCompare(b.name),
+  );
+};
+
+/** A guide's text cut at its headings, each part under the title above it. */
+const docSections = (text: string) => {
+  const sections: Array<{ title: string; text: string }> = [];
+
+  for (const line of text.split('\n')) {
+    const title = line.match(/^#{1,6}\s+(.+)$/)?.[1];
+
+    if (title) sections.push({ title, text: '' });
+    else if (sections.length > 0) sections.at(-1)!.text += `${line}\n`;
+  }
+
+  return sections;
+};
+
+/**
+ * The guides `montage docs` prints, searched like everything else: by topic
+ * name, keyword, description, then a section title, then the text.
+ */
+export const searchDocs = (
+  manifest: Manifest,
+  query: string,
+): Array<SearchResult> => {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const results: Array<SearchResult> = [];
+
+  for (const entry of manifest.docs) {
+    const sections = docSections(manifest.readDoc(entry.name) ?? '');
+    let score = 0;
+    let matched = '';
+
+    const award = (points: number, reason: string) => {
+      if (points > 0 && !matched) matched = reason;
+      score += points;
+    };
+
+    const keywordPhrase = matchKeywordPhrase(entry.keywords, query);
+
+    if (keywordPhrase) award(90, `keyword ${keywordPhrase}`);
+
+    for (const term of terms) {
+      const compact = normalize(term);
+      const name = normalize(entry.name);
+
+      if (name === compact) award(100, 'name');
+      else if (name.includes(compact)) award(40, 'name');
+
+      const keyword = matchKeyword(entry.keywords, term);
+
+      if (keyword) award(keyword.points, `keyword ${keyword.keyword}`);
+
+      award(15 * matchDescription(entry.description, term), 'description');
+
+      const titled = sections.find((item) =>
+        item.title.toLowerCase().includes(term),
+      );
+      const mentioned =
+        !titled &&
+        sections.find((item) => item.text.toLowerCase().includes(term));
+
+      if (titled) award(25, `section "${titled.title}"`);
+      else if (mentioned) award(10, `section "${mentioned.title}"`);
+    }
+
+    if (score > 0) {
+      results.push({
+        kind: 'doc',
+        command: `montage docs ${entry.name}`,
+        name: entry.name,
+        slug: entry.name,
+        category: 'guide',
         description: entry.description,
         matched,
         score,

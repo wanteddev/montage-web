@@ -66,7 +66,7 @@ montage icon delete                      # find an icon by meaning (Korean or En
 montage icon bookmark solid              # all words must match (solid / outlined filter by style)
 montage icon --list                      # every icon name
 montage brand                            # the Wanted logo, with props and usage rules (symbol only: montage icon symbol)
-montage search "bottom sheet"            # find a component, hook, utility, color role or icon by need
+montage search "bottom sheet"            # find a component, hook, utility, color role, icon or guide by need
 montage dummy                            # placeholder NavBar, Footer and BottomTabBar for demos and previews
 montage docs                             # guides by topic
 montage docs layout                      # page skeleton, layout components, spacing, responsive

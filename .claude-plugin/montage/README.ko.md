@@ -40,11 +40,4 @@
 
 ## 스킬 수정
 
-`SKILL.md`의 명령 목록과 규칙은 `montage init`이 작성하는 내용과 같은 소스에서 생성합니다. 명령 목록은 `packages/cli/src/agent-text.ts`에, 규칙은 `docs/data/agent-guides/rules.md`에 있습니다. 이 파일들을 수정한 뒤 아래를 실행합니다.
-
-```sh
-pnpm --filter @montage-ui/cli build
-pnpm --filter @montage-ui/cli run sync:skill
-```
-
-둘이 다르면 `packages/cli`의 유닛 테스트가 실패합니다. `SKILL.md`의 나머지 부분은 직접 수정합니다.
+`SKILL.md`는 직접 수정합니다. 명령 목록과 규칙은 스킬에 없고 `montage init`이 작성하는 블록에 있습니다. 블록의 명령 목록은 `packages/cli/src/agent-text.ts`에, 규칙은 `docs/data/agent-guides/rules.md`에 있습니다.

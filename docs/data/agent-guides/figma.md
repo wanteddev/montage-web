@@ -1,5 +1,6 @@
 ---
 description: Rules that apply when implementing a Figma design
+keywords: 피그마, 디자인 구현, 시안, design to code, 불투명도, opacity
 ---
 
 # Implementing a Figma design

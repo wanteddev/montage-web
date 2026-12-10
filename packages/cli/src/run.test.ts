@@ -132,6 +132,24 @@ describe('execute', () => {
     expect(result.stdout).toContain('component --list --category <name>');
   });
 
+  it('finds a guide by keyword, section title and text', async () => {
+    signIn();
+
+    const cwd = createProject();
+    const found = async (query: string) =>
+      (await json(cwd, 'search', query)).body.data.results.find(
+        (result: { kind: string }) => result.kind === 'doc',
+      );
+
+    expect(await found('반응형')).toMatchObject({
+      name: 'layout',
+      command: 'montage docs layout',
+      matched: 'keyword 반응형',
+    });
+    expect((await found('skeleton')).matched).toBe('section "Page skeleton"');
+    expect((await found('rem')).matched).toBe('section "Spacing"');
+  });
+
   it('reports a broken manifest as a fault of its own, not of the usage', async () => {
     signIn();
 

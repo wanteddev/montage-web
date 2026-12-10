@@ -272,6 +272,9 @@ const docs = [
   {
     name: 'getting-started',
     description: 'Install and setup steps for a new project',
+    keywords: parseKeywords(
+      '설치, 설정, 시작하기, install, setup, ThemeProvider, Next.js, 다크 모드, dark mode',
+    ),
     text: fs.readFileSync(path.join(coreDirectory, 'README.md'), 'utf-8'),
   },
   ...fs
@@ -297,6 +300,9 @@ const docs = [
       return {
         name: file.replace(/\.md$/, ''),
         description: description.trim(),
+        keywords: parseKeywords(
+          frontmatter[1]?.match(/^keywords:\s*(.+)$/m)?.[1],
+        ),
         text: source.slice(frontmatter[0].length),
       };
     }),
@@ -334,7 +340,11 @@ const index: ManifestIndex = {
     ...group,
     count: tokens.length,
   })),
-  docs: docs.map(({ name, description }) => ({ name, description })),
+  docs: docs.map(({ name, description, keywords }) => ({
+    name,
+    description,
+    ...(keywords.length > 0 && { keywords }),
+  })),
 };
 
 fs.rmSync(outputDirectory, { recursive: true, force: true });
