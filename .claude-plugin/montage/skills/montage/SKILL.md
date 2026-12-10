@@ -13,7 +13,7 @@ Never guess a prop. Do not read the package's files in `node_modules` in place o
 
 `montage init` writes a Montage block for the project, between `<!-- MONTAGE:START … -->` and `<!-- MONTAGE:END -->` in `AGENTS.md` or `CLAUDE.md`. It sits in the folder of the package that depends on `@montage-ui/core` or in a folder above it, up to the repository root.
 
-When the project has a block, first run `init --check` the way the block runs the CLI, for example `pnpm exec montage init --check`. It needs no login and compares the block with what `init` would write for the installed core.
+When the project has a block, first run `init --check` the way the block runs the CLI, for example `pnpm exec montage init --check`. Run it from the folder of the package that depends on `@montage-ui/core`, the one you are about to change: the CLI reads the core installed for that folder, and a monorepo can hold more than one version. It needs no login and compares the nearest block with what `init` would write for that core.
 
 - It passes: follow the block. It holds the commands, written the way this project runs them, and the rules, both for the installed version. This skill repeats neither.
 - It fails with `ERR_AGENT_DOCS_STALE`: the block is older than the installed core. Run `init` the same way to rewrite the block where it is, then follow it.
