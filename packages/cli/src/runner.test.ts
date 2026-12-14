@@ -65,6 +65,16 @@ describe('detectPackageManager in a workspace', () => {
 });
 
 describe('resolveInvocation', () => {
+  it('prints the bare name for a run of the global copy, unless the project installed its own', () => {
+    expect(resolveInvocation(createTree({ 'pnpm-lock.yaml': '' }), true)).toBe(
+      'montage',
+    );
+    expect(resolveInvocation(createTree({}), true)).toBe('montage');
+    expect(
+      resolveInvocation(createTree({ 'pnpm-lock.yaml': '', [BIN]: '' }), true),
+    ).toBe('pnpm exec montage');
+  });
+
   it('uses the project runner with the short name when the CLI is installed', () => {
     expect(
       resolveInvocation(createTree({ 'pnpm-lock.yaml': '', [BIN]: '' })),

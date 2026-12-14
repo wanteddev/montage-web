@@ -167,9 +167,11 @@ export const binResolves = (cwd: string) =>
  * Installed in the project: the project's own runner. `pnpm exec` and `yarn`
  * only run installed bins, so they take the short name; `npx` and `bunx` can
  * fetch, so they take the scoped package, which still runs the installed copy.
- * Not installed: a one-off run of this exact version.
+ * Not installed, and this run came from a copy installed for the computer: the
+ * bare name, which is what was typed to get here.
+ * Otherwise: a one-off run of this exact version.
  */
-export const resolveInvocation = (cwd: string) => {
+export const resolveInvocation = (cwd: string, global = false) => {
   const manager = detectPackageManager(cwd);
 
   if (binResolves(cwd)) {
@@ -178,6 +180,8 @@ export const resolveInvocation = (cwd: string) => {
 
     return `${manager === 'bun' ? 'bunx' : 'npx'} ${CLI_PACKAGE}`;
   }
+
+  if (global) return CLI_BIN;
 
   const pinned = `${CLI_PACKAGE}@${cliVersion}`;
 
