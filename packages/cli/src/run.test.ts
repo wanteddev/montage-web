@@ -144,6 +144,15 @@ describe('execute', () => {
       stderr: '',
     });
 
+    const custom = createProject();
+
+    await expect(
+      run(custom, 'init', '--file', 'TEAM.md'),
+    ).resolves.toMatchObject({ stderr: '' });
+    expect((await run(custom, 'component', 'Button')).stderr).toContain(
+      'init` once',
+    );
+
     const other = createProject();
 
     await run(other, 'init');

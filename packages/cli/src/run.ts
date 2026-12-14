@@ -765,7 +765,10 @@ const dispatch = async (
   const answer = await entry.run(context);
 
   // Only a lookup: it has just read this project's core, so there is a project.
-  const notice = needsSession ? setupNotice(cwd, command) : undefined;
+  // Not `init` itself, which needs a session too: told to a `--file` run, the
+  // note would ask for what was just done, and be spent before a lookup ran.
+  const notice =
+    needsSession && name !== 'init' ? setupNotice(cwd, command) : undefined;
 
   return notice ? { ...answer, notice } : answer;
 };
