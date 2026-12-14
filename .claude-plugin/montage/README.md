@@ -33,8 +33,8 @@ The skill contains no component docs and no version. It covers three things:
 **Workflow:**
 
 1. Follow the Montage block in `AGENTS.md` / `CLAUDE.md` when the project has one.
-2. Otherwise pick the command for the project's package manager (`pnpm exec montage`, `yarn montage`, `npx @montage-ui/cli`) and run `init` once to write the block.
-3. When the project has no `@montage-ui/core` yet, a new project included, ask the user, install core and the CLI, follow `docs getting-started`, then run `init`.
+2. When no `@montage-ui/core` is installed for the project yet, a new project included, ask the user, install core and the CLI at the same version, follow `docs getting-started`, then run `init`.
+3. When core is installed but there is no block, pick the command for the project's package manager (`pnpm exec montage`, `yarn montage`, `npx @montage-ui/cli`) and run `init` once to write the block.
 4. Look up components, hooks, utilities, tokens, icons, brand marks, placeholder layouts and guides with the CLI before using them.
 
 > **Note:** The skill never runs `npx montage`. `montage` on the npm registry is a different package.
