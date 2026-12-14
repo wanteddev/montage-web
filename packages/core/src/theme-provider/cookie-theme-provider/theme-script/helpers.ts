@@ -15,7 +15,13 @@ export const buildThemeScript = ({
   forcedTheme,
   enableSystem,
 }: Omit<ThemeScriptProps, 'nonce'>): string => {
-  const apply = `d.setAttribute('${THEME_ATTRIBUTE}',t);d.style.colorScheme=t`;
+  // `only light` opts the light theme out of the forced darkening Chromium
+  // based browsers (Samsung Internet, Chrome's auto dark theme) apply to a
+  // root whose color-scheme does not include `dark`. It is assigned after the
+  // plain value so a browser that does not know `only` keeps `light`.
+  const apply =
+    `d.setAttribute('${THEME_ATTRIBUTE}',t);d.style.colorScheme=t;` +
+    `if(t==='light')d.style.colorScheme='only light'`;
 
   if (forcedTheme) {
     return `!function(){try{var d=document.documentElement,t=${JSON.stringify(

@@ -179,6 +179,12 @@ const CookieThemeProvider = ({
     document.documentElement.setAttribute(THEME_ATTRIBUTE, resolvedTheme);
     document.documentElement.style.colorScheme = resolvedTheme;
 
+    // Same opt-out as the theme script: assigned second so a browser that does
+    // not know `only` keeps the plain value.
+    if (resolvedTheme === 'light') {
+      document.documentElement.style.colorScheme = 'only light';
+    }
+
     enableTransition?.();
   }, [resolvedTheme, disableTransitionOnChange, nonce]);
 
