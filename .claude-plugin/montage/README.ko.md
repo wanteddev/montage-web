@@ -34,7 +34,8 @@
 
 1. 프로젝트의 `AGENTS.md` / `CLAUDE.md`에 Montage 블록이 있으면 그 블록을 따릅니다.
 2. 없으면 프로젝트의 패키지 매니저에 맞는 명령(`pnpm exec montage`, `yarn montage`, `npx @montage-ui/cli`)을 고르고 `init`을 한 번 실행해 블록을 작성합니다.
-3. 컴포넌트, 훅, 유틸리티, 토큰, 아이콘, 브랜드 마크, 더미 레이아웃, 가이드를 사용하기 전에 CLI로 조회합니다.
+3. 프로젝트에 `@montage-ui/core`가 아직 없으면(새 프로젝트 포함) 사용자에게 묻고 core와 CLI를 설치한 뒤 `docs getting-started`를 따르고 `init`을 실행합니다.
+4. 컴포넌트, 훅, 유틸리티, 토큰, 아이콘, 브랜드 마크, 더미 레이아웃, 가이드를 사용하기 전에 CLI로 조회합니다.
 
 > **Note:** 스킬은 `npx montage`를 실행하지 않습니다. npm 레지스트리의 `montage`는 다른 패키지입니다.
 

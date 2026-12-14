@@ -1,6 +1,6 @@
 ---
 name: montage
-description: Montage (몬타지, Wanted Design System for Web / 원티드 디자인 시스템) is looked up through the @montage-ui/cli command. Use when building or changing UI, making a page or screen, implementing a Figma design, choosing components, icons or the Wanted logo, styling with sx or design tokens, or answering questions about Montage, in any project that depends on @montage-ui/core or mentions Montage.
+description: Montage (몬타지, Wanted Design System for Web / 원티드 디자인 시스템) is looked up through the @montage-ui/cli command. Use when building or changing UI, making a page or screen, implementing a Figma design, choosing components, icons or the Wanted logo, styling with sx or design tokens, or answering questions about Montage, in any project that depends on @montage-ui/core or mentions Montage, and when starting a new web project at Wanted that has no design system yet.
 ---
 
 # montage
@@ -39,6 +39,20 @@ Work from the folder of the package that depends on `@montage-ui/core`.
 4. Run `<run> init`, then follow the block it writes.
 
 If the user declines, use the "CLI not installed" form of `<run>`. `<run> --help` lists the commands and `<run> docs rules` prints the rules. Read both before you build.
+
+## When the project does not use Montage yet
+
+A new project, or one with no `@montage-ui/core` in its `package.json`, has nothing for the CLI to read: every lookup fails with `ERR_CORE_NOT_FOUND`, also from a `montage` installed for the computer. Montage goes into the project first.
+
+Montage is for React. When there is no project at all, create the React project the user asked for, then continue here.
+
+1. Ask the user before you add Montage. It adds dependencies and sets the look of every screen.
+2. Pick the version with `npm view @montage-ui/core dist-tags`. Use `latest` when it is 4.5.0 or later, and the `alpha` tag while `latest` is still older.
+3. With the project's package manager, add `@montage-ui/core` at that exact version, and `@montage-ui/cli` at the same version as a dev dependency.
+4. Run `<run> docs getting-started` and follow it. It names the other packages to install and the provider setup for the framework.
+5. Run `<run> init`, then follow the block it writes.
+
+Do this also when the user reaches the CLI through a global install. The project's own copy is what a teammate, CI and the block's commands run.
 
 ## When something fails
 
