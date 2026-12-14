@@ -40,11 +40,4 @@ The skill contains no component docs and no version. It covers three things:
 
 ## Editing the skill
 
-The command list and the rules in `SKILL.md` are generated, from what `montage init` writes. The command list is in `packages/cli/src/agent-text.ts` and the rules are in `docs/data/agent-guides/rules.md`. Edit those, then run:
-
-```sh
-pnpm --filter @montage-ui/cli build
-pnpm --filter @montage-ui/cli run sync:skill
-```
-
-A unit test in `packages/cli` fails while the two differ. The rest of `SKILL.md` is edited by hand.
+`SKILL.md` is written by hand. It holds no command list and no rules: those are in the block `montage init` writes, from `packages/cli/src/agent-text.ts` and `docs/data/agent-guides/rules.md`.

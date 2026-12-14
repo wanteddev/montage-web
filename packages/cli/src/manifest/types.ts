@@ -191,6 +191,8 @@ export type ManifestDummy = PackageIndex & {
 export type ManifestDocEntry = {
   name: string;
   description: string;
+  /** Words a search finds the guide by. Absent in a manifest written before they were added. */
+  keywords?: Array<string>;
 };
 
 export type ManifestIndexEntry = {

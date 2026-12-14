@@ -48,7 +48,7 @@ export const renderAgentDocs = (
 UI in this project is built with Montage, ${components.length} components. Look a component up with the CLI before you use it. Never guess a prop.
 
 \`\`\`bash
-${renderAgentCommands(command)}
+${renderAgentCommands(command, manifest.docs)}
 \`\`\`
 
 Add \`--json\` to any command for structured output. When a command fails in a way its message does not explain, run \`${invocation} doctor\`.

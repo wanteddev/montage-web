@@ -51,6 +51,8 @@ const FOLLOW_UP = {
   icon: ' (use search_icons)',
   brand: ' (use list_brand_assets)',
   dummy: ' (use list_dummy_components)',
+  // Guides are not searched here: `searchDocs` is the CLI's, and this server has no tool that prints one.
+  doc: '',
 } as const;
 
 /**

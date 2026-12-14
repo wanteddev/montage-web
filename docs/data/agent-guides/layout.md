@@ -1,5 +1,6 @@
 ---
 description: Page skeleton, which layout component to use, spacing, and responsive methods
+keywords: 레이아웃, 페이지 구조, 페이지 골격, 간격, 여백, 반응형, responsive, breakpoint, 브레이크포인트, page layout
 ---
 
 # Layout

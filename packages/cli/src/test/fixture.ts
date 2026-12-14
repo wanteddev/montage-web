@@ -200,7 +200,14 @@ export const createProject = (
       ...group,
       count: tokens.length,
     })),
-    docs: [{ name: 'rules', description: 'Rules for building UI' }],
+    docs: [
+      { name: 'rules', description: 'Rules for building UI' },
+      {
+        name: 'layout',
+        description: 'Where things go on a page',
+        keywords: ['반응형', 'page layout'],
+      },
+    ],
     utilities: utilities.map((utility) => ({
       name: utility.name,
       slug: utility.slug,
@@ -231,6 +238,10 @@ export const createProject = (
   fs.writeFileSync(
     path.join(core, 'dist/manifest/docs/rules.md'),
     '# Rules\n\n- Read `montage component <Name>` before you use a component.\n',
+  );
+  fs.writeFileSync(
+    path.join(core, 'dist/manifest/docs/layout.md'),
+    '# Layout\n\n## Page skeleton\n\nStart from a container.\n\n## Spacing\n\nGaps are written in px, never in rem.\n',
   );
 
   for (const utility of utilities) {

@@ -1,17 +1,18 @@
 /**
  * The commands and rules a coding agent is told about Montage. `montage init`
- * writes them into a project's agent docs, and the `montage` plugin skill
- * carries the same text, so both are rendered from here and cannot drift.
+ * writes them into a project's agent docs. The `montage` plugin skill points to
+ * that block and carries neither.
  */
 import { withCommandFormat } from './runner';
 
+import type { ManifestDocEntry } from './manifest/types';
 import type { CommandFormat } from './runner';
 
 /** What to type after the CLI, and what it prints. */
 const COMMANDS: Array<[rest: string, summary: string]> = [
   [
     'search "<what you need>"',
-    'a component, hook, utility, token or icon, by need',
+    'a component, hook, utility, token, icon or guide, by need',
   ],
   ['component --list', 'every component, grouped by category'],
   ['component <Name>', 'props, section titles, one example'],
@@ -40,15 +41,29 @@ const COMMANDS: Array<[rest: string, summary: string]> = [
     'placeholder NavBar, Footer and BottomTabBar for demos and previews',
   ],
   ['docs', 'guides by topic'],
-  ['docs layout', 'page skeleton, layout components, spacing, responsive'],
-  ['docs styling', 'sx and style files, colors, opacity, shadows, typography'],
-  ['docs figma', 'rules for implementing a Figma design'],
-  ['docs getting-started', 'install and setup steps for a new project'],
 ];
 
-/** The command list as a shell block, comments aligned. */
-export const renderAgentCommands = (command: CommandFormat) => {
-  const lines = COMMANDS.map(([rest, summary]) => [command(rest), summary]);
+/** The name of the guide that holds the rules, among the manifest's docs. */
+export const RULES_DOC = 'rules';
+
+const lowerFirst = (text: string) =>
+  text.charAt(0).toLowerCase() + text.slice(1);
+
+/**
+ * The command list as a shell block, comments aligned. The guides are the
+ * installed core's own, so a topic added later is listed without a change
+ * here. The rules guide is left out: the block quotes it in full.
+ */
+export const renderAgentCommands = (
+  command: CommandFormat,
+  docs: Array<ManifestDocEntry> = [],
+) => {
+  const lines = [
+    ...COMMANDS,
+    ...docs
+      .filter((doc) => doc.name !== RULES_DOC)
+      .map((doc) => [`docs ${doc.name}`, lowerFirst(doc.description)]),
+  ].map(([rest, summary]) => [command(rest!), summary]);
   const width = Math.max(...lines.map(([line]) => line!.length));
 
   return lines
@@ -56,13 +71,10 @@ export const renderAgentCommands = (command: CommandFormat) => {
     .join('\n');
 };
 
-/** The name of the guide that holds the rules, among the manifest's docs. */
-export const RULES_DOC = 'rules';
-
 /**
  * The rules as a list, from the `rules` guide: its bullet lines, with each
  * command written for the reader. The guide is the one place the rules are
- * written, so `init`, the skill and the MCP server all read it.
+ * written, so `init` and the MCP server both read it.
  */
 export const renderAgentRules = (rulesDoc: string, command: CommandFormat) =>
   withCommandFormat(
@@ -72,31 +84,3 @@ export const renderAgentRules = (rulesDoc: string, command: CommandFormat) =>
       .join('\n'),
     command,
   );
-
-const GENERATED = (name: string) =>
-  new RegExp(
-    `(<!-- GENERATED:${name}[^>]*-->\\n)[\\s\\S]*?(<!-- /GENERATED:${name} -->)`,
-  );
-
-/**
- * A skill's text with its generated parts rewritten. The skill names the CLI
- * as `<run>`, since it is read before the project's own form is known.
- */
-export const syncSkill = (source: string, rulesDoc: string) => {
-  const command: CommandFormat = (rest) => `<run> ${rest}`;
-  const parts: Record<string, string> = {
-    commands: `\`\`\`bash\n${renderAgentCommands(command)}\n\`\`\``,
-    rules: renderAgentRules(rulesDoc, command),
-  };
-
-  return Object.entries(parts).reduce((text, [name, content]) => {
-    if (!GENERATED(name).test(text)) {
-      throw new Error(`The skill has no GENERATED:${name} part.`);
-    }
-
-    return text.replace(
-      GENERATED(name),
-      (_, open: string, close: string) => `${open}\n${content}\n\n${close}`,
-    );
-  }, source);
-};
