@@ -286,8 +286,8 @@ const COMMANDS: Array<Command> = [
     name: 'token',
     help: [
       [
-        'token [<path>...]',
-        'Design tokens: how to use them, or the values under a path',
+        'token [<path|hex>...]',
+        'Design tokens: how to use them, the values under a path, or the tokens a hex color is',
       ],
     ],
     session: true,
@@ -419,10 +419,25 @@ const COMMANDS: Array<Command> = [
       const text = found && manifest.readDoc(found.name);
 
       if (!found || !text) {
+        // `docs` holds the guides only: a component or a hook has its own command.
+        const named = (names: Array<string>) =>
+          names.find((name) => name.toLowerCase() === topic.toLowerCase());
+        const component = named(
+          manifest.index.components.flatMap((entry) => entry.exports),
+        );
+        const utility = named(
+          (manifest.index.utilities ?? []).flatMap((entry) => entry.names),
+        );
+        const elsewhere = component
+          ? ` ${component} is a component: run ${command(`component ${component}`)}.`
+          : utility
+            ? ` ${utility} is a hook or utility: run ${command(`utility ${utility}`)}.`
+            : '';
+
         throw new CliError(
           'ERR_UNKNOWN_DOC',
-          `No doc "${topic}" in ${manifest.index.package}@${manifest.index.version}.`,
-          manifest.docs.map((doc) => doc.name),
+          `No doc "${topic}" in ${manifest.index.package}@${manifest.index.version}.${elsewhere}`,
+          component || utility ? [] : manifest.docs.map((doc) => doc.name),
         );
       }
 
@@ -714,7 +729,21 @@ const dispatch = async (
       : entry.session;
 
   if (needsSession) {
-    track({ credentials: await requireSession(command), command: name, args });
+    // The options a command ran with say what was asked of it: `--section` or
+    // `--list` is a different lookup. A path stays out: `--file` is named only.
+    const options = (entry.options ?? []).flatMap((option) => {
+      const value = values[option];
+
+      if (value === undefined || value === false) return [];
+
+      return typeof value === 'string' ? `--${option}=${value}` : `--${option}`;
+    });
+
+    track({
+      credentials: await requireSession(command),
+      command: name,
+      args: [...args, ...options],
+    });
   }
 
   return entry.run(context);

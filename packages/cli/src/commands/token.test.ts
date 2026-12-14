@@ -74,6 +74,51 @@ describe('token', () => {
     );
   });
 
+  it('suggests what a real part of the path holds when no group names the last segment', () => {
+    expect(() => getTokens(manifest, 'semantic.fill')).toThrow(
+      expect.objectContaining({ suggestions: ['semantic.foreground'] }),
+    );
+    expect(() => getTokens(manifest, 'foreground.fill')).toThrow(
+      expect.objectContaining({
+        suggestions: [
+          'semantic.foreground.neutral',
+          'semantic.foreground.brand',
+        ],
+      }),
+    );
+    expect(() => getTokens(manifest, 'nothing.fill')).toThrow(
+      expect.objectContaining({
+        suggestions: ['semantic', 'atomic', 'breakpoint'],
+      }),
+    );
+  });
+
+  it('finds the tokens a hex color is, in either theme, the semantic role first', () => {
+    expect(paths('0066ff')).toEqual([
+      'semantic.foreground.brand',
+      'atomic.blue',
+    ]);
+    expect(paths('#3385FF')).toEqual(['semantic.foreground.brand']);
+    expect(() => getTokens(manifest, '#123456')).toThrow(
+      expect.objectContaining({ code: 'ERR_UNKNOWN_TOKEN' }),
+    );
+  });
+
+  it('is found through search by a hex value, ahead of what the other words match', () => {
+    expect(
+      searchComponents(manifest, 'primary blue 0066FF')
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 2),
+    ).toMatchObject([
+      {
+        name: 'semantic.foreground.brand.primary',
+        command: 'montage token semantic.foreground.brand.primary',
+        matched: 'light value #0066FF',
+      },
+      { name: 'atomic.blue.50' },
+    ]);
+  });
+
   it('is found through search by role, with the command that prints it', () => {
     expect(searchComponents(manifest, 'brand')[0]).toMatchObject({
       kind: 'token',

@@ -1,4 +1,5 @@
 import { CliError } from '../errors';
+import { hexValue } from '../manifest/search';
 import { bareCommand } from '../runner';
 
 import type { Manifest } from '../manifest/load';
@@ -48,6 +49,41 @@ const matches = (path: string, query: string) => {
   );
 };
 
+/**
+ * Where to look after a path matched nothing: the groups naming its last
+ * segment, or else what does exist under the longest part of it that is real.
+ * `semantic.fill` has no group, so it answers with what `semantic` holds.
+ */
+const suggestGroups = (paths: Array<string>, target: string) => {
+  const segments = target.split('.');
+  const last = segments.at(-1) ?? target;
+  const containing = paths.filter((path) => path.toLowerCase().includes(last));
+
+  if (containing.length > 0) return containing.slice(0, 8);
+
+  for (let depth = segments.length - 1; depth >= 0; depth -= 1) {
+    const prefix = segments.slice(0, depth);
+    const children = new Set<string>();
+
+    for (const path of paths) {
+      const parts = path.split('.');
+      const lower = parts.map((part) => part.toLowerCase());
+      // The root can be left out of a path, so `foreground` is tried one in.
+      const offset = [0, 1].find((start) =>
+        prefix.every((segment, index) => lower[start + index] === segment),
+      );
+
+      if (offset === undefined || (offset === 1 && depth === 0)) continue;
+
+      children.add(parts.slice(0, offset + depth + 1).join('.'));
+    }
+
+    if (children.size > 0) return Array.from(children).slice(0, 8);
+  }
+
+  return [];
+};
+
 export type TokenAnswer = {
   query: string;
   groups: Array<ManifestTokenGroup>;
@@ -75,15 +111,36 @@ export const getTokens = (manifest: Manifest, query: string): TokenAnswer => {
 
   if (owner.length > 0) return { query, groups: owner };
 
-  const last = target.split('.').at(-1) ?? target;
+  const hex = hexValue(query);
+
+  if (hex) {
+    const valued = groups
+      .map((group) => ({
+        ...group,
+        tokens: group.tokens.filter(
+          (token) =>
+            token.light.toLowerCase() === hex ||
+            token.dark?.toLowerCase() === hex,
+        ),
+      }))
+      .filter((group) => group.tokens.length > 0)
+      // The role before the palette step behind it.
+      .sort(
+        (a, b) =>
+          Number(b.path.startsWith('semantic.')) -
+          Number(a.path.startsWith('semantic.')),
+      );
+
+    if (valued.length > 0) return { query, groups: valued };
+  }
 
   throw new CliError(
     'ERR_UNKNOWN_TOKEN',
     `No token or token group matches "${query}" in ${manifest.index.package}@${manifest.index.version}.`,
-    groups
-      .map((group) => group.path)
-      .filter((path) => path.toLowerCase().includes(last))
-      .slice(0, 8),
+    suggestGroups(
+      groups.map((group) => group.path),
+      target,
+    ),
   );
 };
 
