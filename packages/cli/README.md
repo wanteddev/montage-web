@@ -6,6 +6,17 @@ CLI for looking up Montage components, hooks, tokens, icons and brand assets fro
 
 ## Install
 
+Install it in the project, once for your computer, or both. Both is the recommended setup.
+
+| Way             | Install command               | When it fits                                                                           |
+| --------------- | ----------------------------- | -------------------------------------------------------------------------------------- |
+| Project install | `pnpm add -D @montage-ui/cli` | Teammates and CI run the same version, and the commands `init` writes run for everyone |
+| Global install  | `npm i -g @montage-ui/cli`    | `montage` works in any folder, also for a project that did not install the CLI         |
+
+### Project install
+
+Install the same version as `@montage-ui/core`.
+
 ```sh
 pnpm add -D @montage-ui/cli
 ```
@@ -21,6 +32,51 @@ Run it with your package manager.
 > **Warning:** Do not run `npx montage`. `montage` on the npm registry is a different package, and npx downloads it when this CLI is not installed in the project.
 
 Commands printed by the CLI and written by `init` already use the form for your project.
+
+### Global install
+
+```sh
+npm i -g @montage-ui/cli
+montage --version
+```
+
+- In a project that installed its own CLI, the global `montage` runs that project's CLI in its place. A global install never changes the version a project gets.
+- In a project without the CLI, the global CLI reads the `@montage-ui/core` installed there. When core is newer than the global CLI, it fails with `ERR_MANIFEST_NOT_FOUND`: upgrade the global CLI.
+- `init` writes the project's own command (`pnpm exec montage`, or `pnpm dlx @montage-ui/cli@<version>`) to `AGENTS.md` even when the global CLI ran it. The file is shared through the repository, and a teammate may have no global install.
+- Outside a project only `login`, `logout`, `whoami` and `doctor` work. Pass `--cwd <project>` to a lookup.
+
+> **Warning:** ImageMagick also installs an executable called `montage` (`/opt/homebrew/bin/montage` with Homebrew). On a computer with both, the one earlier in `PATH` runs. If `montage --version` prints ImageMagick and not the CLI version, use the project install commands.
+
+### Add it to package.json scripts
+
+With a project install, a `scripts` entry gives one name that works with every package manager. A script looks in the project's `node_modules/.bin` first, so it never reaches the other `montage` on npm or ImageMagick.
+
+```json
+{
+  "scripts": {
+    "montage": "montage"
+  }
+}
+```
+
+| Package manager | Command                               |
+| --------------- | ------------------------------------- |
+| pnpm            | `pnpm montage component Button`       |
+| yarn            | `yarn montage component Button`       |
+| npm             | `npm run montage -- component Button` |
+
+- npm takes the arguments after `--`.
+- `npm run` prints what it runs before the output. When you parse `--json`, add `--silent`: `npm run --silent montage -- component Button --json`. With pnpm it is `pnpm --silent montage …`.
+- The guidance `init` writes uses the package manager's command, not the script. The script is a shortcut for typing by hand.
+
+### First run
+
+After installing, do two things once per project. `montage --help` starts with the same steps.
+
+1. Sign in with `montage login`.
+2. Write the guidance for coding agents with `montage init`.
+
+A lookup in a project where `init` has not run prints a note on stderr telling you to run it. It is printed once per project and never mixes into `--json` output. `login` names the same next step when it finishes.
 
 ### Sign in
 

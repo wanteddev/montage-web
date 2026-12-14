@@ -32,7 +32,7 @@ import {
   renderIconMatches,
   searchIcons,
 } from './commands/icon';
-import { init, renderAgentDocs } from './commands/init';
+import { hasAgentDocs, init, renderAgentDocs } from './commands/init';
 import {
   getTokens,
   listTokenGroups,
@@ -47,6 +47,7 @@ import {
   selectUtility,
 } from './commands/utility';
 import { CliError } from './errors';
+import { isGlobalInstall } from './global';
 import {
   loadBrandManifest,
   loadDummyManifest,
@@ -54,6 +55,7 @@ import {
   loadManifest,
 } from './manifest/load';
 import { searchComponents, searchDocs } from './manifest/search';
+import { setupNotice } from './notice';
 import {
   CLI_BIN,
   commandFormat,
@@ -74,6 +76,8 @@ type Answer = {
   resultCount?: number;
   /** Set when the command ran but what it found should fail a script. */
   failed?: boolean;
+  /** Said beside the answer, on stderr, so it never mixes into the output. */
+  notice?: string;
 };
 
 const OPTIONS = {
@@ -112,8 +116,9 @@ type Context = {
   args: Array<string>;
   values: Values;
   detail: Detail;
-  /** How a command this run prints should start, for the project at `cwd`. */
+  /** How a command written into the project's files should start: the project's own form. */
   invocation: string;
+  /** How a command this run prints should start: the bare name when the global copy ran. */
   command: CommandFormat;
 };
 
@@ -561,7 +566,7 @@ const COMMANDS: Array<Command> = [
     ],
     maxArgs: 0,
     session: false,
-    run: async () => {
+    run: async ({ cwd, command }) => {
       const credentials = await login({
         onUrl: (url) =>
           console.error(
@@ -572,7 +577,11 @@ const COMMANDS: Array<Command> = [
       return {
         type: 'login',
         data: { email: credentials.email },
-        text: `Signed in as ${credentials.email ?? 'unknown'}.`,
+        text: `Signed in as ${credentials.email ?? 'unknown'}.${
+          optional(() => hasAgentDocs(cwd)) === false
+            ? `\n\nNext: \`${command('init')}\` writes the Montage guide for coding agents to AGENTS.md.`
+            : ''
+        }`,
       };
     },
   },
@@ -614,6 +623,10 @@ const COMMANDS: Array<Command> = [
 const USAGE_WIDTH = 46;
 
 const HELP = `${CLI_BIN} — look up Montage from the version installed in this project
+
+Set up, once per project
+  ${CLI_BIN} login                                  Sign in with your company account
+  ${CLI_BIN} init                                   Write the Montage guide for coding agents to AGENTS.md
 
 Usage
 ${COMMANDS.flatMap((command) => command.help)
@@ -668,8 +681,11 @@ const dispatch = async (
 
   const cwd = path.resolve(values.cwd ?? process.cwd());
 
+  // What `init` writes is shared through the repository, so it names the
+  // project's own way to run the CLI. A teammate without a global install,
+  // or with another `montage` on their PATH, can still run those commands.
   const invocation = resolveInvocation(cwd);
-  const command = commandFormat(invocation);
+  const command = commandFormat(resolveInvocation(cwd, isGlobalInstall()));
 
   const entry = COMMANDS.find((item) => item.name === name);
 
@@ -746,7 +762,12 @@ const dispatch = async (
     });
   }
 
-  return entry.run(context);
+  const answer = await entry.run(context);
+
+  // Only a lookup: it has just read this project's core, so there is a project.
+  const notice = needsSession ? setupNotice(cwd, command) : undefined;
+
+  return notice ? { ...answer, notice } : answer;
 };
 
 export type Result = {
@@ -806,7 +827,7 @@ export const execute = async (argv: Array<string>): Promise<Result> => {
             meta: { cli: cliVersion },
           })
         : answer.text,
-      stderr: '',
+      stderr: answer.notice ?? '',
       exitCode: answer.failed ? 1 : 0,
     };
   } catch (error) {

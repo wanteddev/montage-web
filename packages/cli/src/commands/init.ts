@@ -298,6 +298,20 @@ export const planAgentDocs = (cwd: string) => {
   return { home, entries, note };
 };
 
+/** Whether a Montage block is in reach of `cwd`, current or not. */
+export const hasAgentDocs = (cwd: string) =>
+  planAgentDocs(cwd).entries.some(({ filePath, action }) => {
+    if (action !== 'block') return false;
+
+    try {
+      const content = fs.readFileSync(filePath, 'utf-8');
+
+      return hasBrokenMarkers(content) || Boolean(findAgentDocsBlock(content));
+    } catch {
+      return false;
+    }
+  });
+
 export type AgentDocsState = {
   filePath: string;
   state: 'current' | 'missing' | 'stale' | 'broken' | 'duplicate';

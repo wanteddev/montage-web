@@ -132,6 +132,26 @@ describe('execute', () => {
     expect(result.stdout).toContain('component --list --category <name>');
   });
 
+  it('says once per project that init has not run, beside the answer and never in it', async () => {
+    signIn();
+
+    const cwd = createProject();
+    const first = await json(cwd, 'component', 'Button');
+
+    expect(first.stderr).toContain('init` once');
+    expect(first.body.type).toBe('component');
+    await expect(run(cwd, 'component', 'Button')).resolves.toMatchObject({
+      stderr: '',
+    });
+
+    const other = createProject();
+
+    await run(other, 'init');
+    await expect(run(other, 'component', 'Button')).resolves.toMatchObject({
+      stderr: '',
+    });
+  });
+
   it('points a component or a hook asked for as a doc to its own command', async () => {
     signIn();
 

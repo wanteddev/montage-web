@@ -6,6 +6,17 @@
 
 ## 설치
 
+프로젝트에 설치하거나, 컴퓨터에 한 번 설치하거나, 둘 다 할 수 있습니다. 둘 다 설치하는 구성을 권장합니다.
+
+| 방식          | 설치 명령                     | 알맞은 경우                                                           |
+| ------------- | ----------------------------- | --------------------------------------------------------------------- |
+| 프로젝트 설치 | `pnpm add -D @montage-ui/cli` | 팀원과 CI가 같은 버전을 쓰고, `init`이 쓴 명령이 누구에게나 실행됨    |
+| 전역 설치     | `npm i -g @montage-ui/cli`    | 어느 폴더에서나 `montage`로 실행. CLI를 설치하지 않은 프로젝트도 조회 |
+
+### 프로젝트 설치
+
+`@montage-ui/core`와 같은 버전으로 설치합니다.
+
 ```sh
 pnpm add -D @montage-ui/cli
 ```
@@ -21,6 +32,51 @@ pnpm add -D @montage-ui/cli
 > **주의:** `npx montage`는 실행하지 마세요. npm 레지스트리의 `montage`는 다른 패키지이며, 이 CLI가 프로젝트에 설치되어 있지 않으면 npx가 그 패키지를 내려받습니다.
 
 CLI가 출력하는 명령과 `init`이 작성하는 안내에는 프로젝트에 맞는 형태가 이미 들어 있습니다.
+
+### 전역 설치
+
+```sh
+npm i -g @montage-ui/cli
+montage --version
+```
+
+- 프로젝트가 자체 CLI를 설치했으면 전역 `montage`는 그 프로젝트의 CLI를 대신 실행합니다. 전역 설치가 프로젝트의 버전을 바꾸지 않습니다.
+- 프로젝트에 CLI가 없으면 전역 CLI가 그 프로젝트에 설치된 `@montage-ui/core`를 읽습니다. core가 전역 CLI보다 새 버전이면 `ERR_MANIFEST_NOT_FOUND`가 나므로 전역 CLI를 올립니다.
+- `init`은 전역으로 실행해도 `AGENTS.md`에 프로젝트의 실행 명령(`pnpm exec montage` 또는 `pnpm dlx @montage-ui/cli@<버전>`)을 씁니다. 이 파일은 저장소로 공유되고, 팀원에게 전역 설치가 없을 수 있기 때문입니다.
+- 프로젝트 밖에서는 `login`, `logout`, `whoami`, `doctor`만 동작합니다. 조회 명령은 `--cwd <프로젝트>`를 지정합니다.
+
+> **주의:** ImageMagick도 `montage`라는 실행 파일을 설치합니다(Homebrew의 경우 `/opt/homebrew/bin/montage`). 둘 다 설치된 컴퓨터에서는 `PATH`에서 앞선 쪽이 실행됩니다. `montage --version`이 CLI 버전이 아니라 ImageMagick을 출력하면 프로젝트 설치의 명령을 사용하세요.
+
+### package.json scripts에 등록
+
+프로젝트에 설치했다면 `scripts`에 등록해 두면 패키지 매니저와 무관하게 같은 이름으로 실행할 수 있습니다. script는 프로젝트의 `node_modules/.bin`을 먼저 찾으므로 npm의 다른 `montage` 패키지나 ImageMagick과 겹치지 않습니다.
+
+```json
+{
+  "scripts": {
+    "montage": "montage"
+  }
+}
+```
+
+| 패키지 매니저 | 명령                                  |
+| ------------- | ------------------------------------- |
+| pnpm          | `pnpm montage component Button`       |
+| yarn          | `yarn montage component Button`       |
+| npm           | `npm run montage -- component Button` |
+
+- npm은 `--` 뒤에 인자를 적습니다.
+- `npm run`은 출력 앞에 실행 정보를 덧붙입니다. `--json` 출력을 파싱할 때는 `npm run --silent montage -- component Button --json`처럼 `--silent`를 붙입니다. pnpm은 `pnpm --silent montage …`입니다.
+- `init`이 작성하는 안내는 script가 아니라 패키지 매니저의 실행 명령을 씁니다. script는 사람이 입력할 때 쓰는 단축 명령입니다.
+
+### 처음 실행하면
+
+설치 뒤 프로젝트마다 두 가지를 한 번씩 합니다. `montage --help`의 첫 부분에도 같은 순서가 있습니다.
+
+1. `montage login`으로 로그인합니다.
+2. `montage init`으로 코딩 에이전트용 안내를 작성합니다.
+
+`init`을 실행하지 않은 프로젝트에서 조회하면 CLI가 `init`을 실행하라는 안내를 표준 오류로 한 번 출력합니다. 프로젝트당 한 번만 나오고, `--json` 출력에는 섞이지 않습니다. 로그인 직후에도 같은 다음 단계를 알려 줍니다.
 
 ### 로그인
 
