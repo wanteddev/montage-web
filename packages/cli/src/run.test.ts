@@ -132,6 +132,26 @@ describe('execute', () => {
     expect(result.stdout).toContain('component --list --category <name>');
   });
 
+  it('points a component or a hook asked for as a doc to its own command', async () => {
+    signIn();
+
+    const cwd = createProject();
+    const error = async (topic: string) =>
+      (await json(cwd, 'docs', topic)).body.error;
+
+    await expect(error('bottomnavigation')).resolves.toMatchObject({
+      code: 'ERR_UNKNOWN_DOC',
+      message: expect.stringContaining(' component BottomNavigation.'),
+      suggestions: [],
+    });
+    await expect(error('useThemeControl')).resolves.toMatchObject({
+      message: expect.stringContaining(' utility useThemeControl.'),
+    });
+    await expect(error('nothing')).resolves.toMatchObject({
+      suggestions: expect.arrayContaining(['layout']),
+    });
+  });
+
   it('finds a guide by keyword, section title and text', async () => {
     signIn();
 

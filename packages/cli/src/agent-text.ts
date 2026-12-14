@@ -31,6 +31,7 @@ const COMMANDS: Array<[rest: string, summary: string]> = [
   ['utility <name>', 'one hook or utility'],
   ['token', 'how to use tokens, and the semantic color roles'],
   ['token <path>', 'values under a path, e.g. foreground.neutral'],
+  ['token <hex>', 'the tokens to write in place of a color, e.g. 0066FF'],
   [
     'icon <words>',
     'an icon by meaning, Korean or English, with its import line',

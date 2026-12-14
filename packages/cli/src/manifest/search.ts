@@ -162,6 +162,16 @@ const levenshtein = (a: string, b: string) => {
   return previous[b.length]!;
 };
 
+/**
+ * A color written as hex, the way a token's value is stored. The `#` is
+ * optional: a shell reads an unquoted one as the start of a comment.
+ */
+export const hexValue = (text: string) => {
+  const match = /^#?([0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text.trim());
+
+  return match ? `#${match[1]!.toLowerCase()}` : undefined;
+};
+
 const closest = (candidates: Array<string>, name: string) => {
   const target = normalize(name);
 
@@ -370,6 +380,37 @@ export const searchComponents = (
         matched,
         score,
       });
+    }
+  }
+
+  // A hex value in the query asks which token to write instead of it. The
+  // semantic role comes first: the palette step behind it is the last resort.
+  const hexes = terms.flatMap((term) => hexValue(term) ?? []);
+
+  // A core from before tokens were added has no token file to read.
+  if (hexes.length > 0 && (manifest.index.tokens ?? []).length > 0) {
+    for (const group of manifest.readTokens().groups) {
+      for (const token of group.tokens) {
+        const theme = (['light', 'dark'] as const).find((name) =>
+          hexes.includes(token[name]?.toLowerCase() ?? ''),
+        );
+
+        if (!theme) continue;
+
+        results.push({
+          kind: 'token',
+          command: `montage token ${token.path}`,
+          name: token.path,
+          slug: token.path,
+          category: 'token',
+          ...(group.description && { description: group.description }),
+          matched: `${theme} value ${token[theme]}`,
+          // A color copied from a design is its light value far more often.
+          score:
+            (token.path.startsWith('semantic.') ? 120 : 70) -
+            (theme === 'dark' ? 20 : 0),
+        });
+      }
     }
   }
 
