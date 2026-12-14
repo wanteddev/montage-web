@@ -44,7 +44,7 @@ If the user declines, use the "CLI not installed" form of `<run>`. `<run> --help
 
 A project with no `@montage-ui/core` installed, a new one included, has nothing for the CLI to read: every lookup fails with `ERR_CORE_NOT_FOUND`, also from a `montage` installed for the computer. Montage goes into the project first.
 
-A `package.json` without core does not prove that. In a monorepo core can be installed by the workspace root or a sibling package, and the CLI reads it from there. Run `<run> doctor` from the folder of the package you are about to change. When it finds a core, do not install another: declare that same version in the package if it needs to import Montage, then continue with "When there is no block".
+A `package.json` without core does not prove that. In a monorepo core can be installed in a folder above the package, such as the workspace root, and the CLI reads it from there. Look for `node_modules/@montage-ui/core/package.json` in the folder of the package you are about to change and in each folder above it, up to the repository root. That is where the CLI looks, and the check needs no CLI. When one exists, do not install another: declare its version in the package if it needs to import Montage, then continue with "When there is no block".
 
 Montage is for React. When there is no project at all, create the React project the user asked for, then continue here.
 
