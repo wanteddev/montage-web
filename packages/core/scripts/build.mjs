@@ -73,11 +73,16 @@ const dark = [
   ...objectToCssKey(darkOriginTheme.semantic, 'semantic'),
 ].flat(Infinity);
 
+// color-scheme is declared in the stylesheet as well as by the theme script, so
+// a browser that decides on forced darkening before any script runs still
+// reads it. `only light` opts the light theme out of that darkening.
 const content = `:root {
+  color-scheme: only light;
   ${[...themeInvariant, ...light].join('\n  ')}
 }
 
 html[data-theme='dark'] {
+  color-scheme: dark;
   ${dark.join('\n  ')}
 }
 `;
