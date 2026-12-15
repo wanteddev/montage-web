@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.5.0](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.2...v4.5.0) (2026-12-15)
+
+### Features
+
+- **cli:** search가 가이드 문서를 찾고 스킬은 프로젝트 블록을 따르도록 축소 ([#749](https://github.com/wanteddev/montage-web/issues/749)) ([6599787](https://github.com/wanteddev/montage-web/commit/65997870a3bfe127d6e64a2082e9e034de2b0bcd))
+- **cli:** 규칙에 링크의 as 사용과 use client 기준을 추가 ([#754](https://github.com/wanteddev/montage-web/issues/754)) ([030ec49](https://github.com/wanteddev/montage-web/commit/030ec491638220fe22322f0ddf487c489eda6516))
+- **cli:** 전역 설치를 지원하고 처음 실행할 때 init을 안내 ([#752](https://github.com/wanteddev/montage-web/issues/752)) ([1d3bae2](https://github.com/wanteddev/montage-web/commit/1d3bae26bbcd9f9ba1f06d3e76d078b669821e44))
+- **cli:** 토큰 오류에 후보를 안내하고 색상 값으로 토큰을 찾음 ([#751](https://github.com/wanteddev/montage-web/issues/751)) ([c18d874](https://github.com/wanteddev/montage-web/commit/c18d874f07bd81ac148d9d97da18c8ae559a5061))
+- **core,icon:** icon figma sync and new code connect publish ([#756](https://github.com/wanteddev/montage-web/issues/756)) ([929fa9a](https://github.com/wanteddev/montage-web/commit/929fa9aec6da4b278e15f063d954c674ef15acca))
+- **core:** bottom navigation에 활성 아이콘과 스크롤 동작 옵션을 추가 ([#757](https://github.com/wanteddev/montage-web/issues/757)) ([b703f2e](https://github.com/wanteddev/montage-web/commit/b703f2ea7104e44d63c26ffd5613742db3418ef9))
+
 # [4.5.0-alpha.2](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.1...v4.5.0-alpha.2) (2026-12-08)
 
 ### Bug Fixes

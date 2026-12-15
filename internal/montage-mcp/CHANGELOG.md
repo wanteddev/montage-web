@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.5.0](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.2...v4.5.0) (2026-12-15)
+
+### Features
+
+- **cli:** search가 가이드 문서를 찾고 스킬은 프로젝트 블록을 따르도록 축소 ([#749](https://github.com/wanteddev/montage-web/issues/749)) ([6599787](https://github.com/wanteddev/montage-web/commit/65997870a3bfe127d6e64a2082e9e034de2b0bcd))
+
 # [4.5.0-alpha.2](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.1...v4.5.0-alpha.2) (2026-12-08)
 
 **Note:** Version bump only for package @wanteddev/montage-mcp

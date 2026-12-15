@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.5.0](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.2...v4.5.0) (2026-12-15)
+
+### Features
+
+- **core,icon:** icon figma sync and new code connect publish ([#756](https://github.com/wanteddev/montage-web/issues/756)) ([929fa9a](https://github.com/wanteddev/montage-web/commit/929fa9aec6da4b278e15f063d954c674ef15acca))
+
 # [4.5.0-alpha.2](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.1...v4.5.0-alpha.2) (2026-12-08)
 
 **Note:** Version bump only for package @montage-ui/icon

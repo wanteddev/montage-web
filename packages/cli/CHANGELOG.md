@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.5.0](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.2...v4.5.0) (2026-12-15)
+
+### Features
+
+- **cli:** search가 가이드 문서를 찾고 스킬은 프로젝트 블록을 따르도록 축소 ([#749](https://github.com/wanteddev/montage-web/issues/749)) ([6599787](https://github.com/wanteddev/montage-web/commit/65997870a3bfe127d6e64a2082e9e034de2b0bcd))
+- **cli:** 전역 설치를 지원하고 처음 실행할 때 init을 안내 ([#752](https://github.com/wanteddev/montage-web/issues/752)) ([1d3bae2](https://github.com/wanteddev/montage-web/commit/1d3bae26bbcd9f9ba1f06d3e76d078b669821e44))
+- **cli:** 토큰 오류에 후보를 안내하고 색상 값으로 토큰을 찾음 ([#751](https://github.com/wanteddev/montage-web/issues/751)) ([c18d874](https://github.com/wanteddev/montage-web/commit/c18d874f07bd81ac148d9d97da18c8ae559a5061))
+
 # [4.5.0-alpha.2](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.1...v4.5.0-alpha.2) (2026-12-08)
 
 ### Bug Fixes

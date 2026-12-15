@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.5.0](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.2...v4.5.0) (2026-12-15)
+
+### Features
+
+- **core:** bottom navigation에 활성 아이콘과 스크롤 동작 옵션을 추가 ([#757](https://github.com/wanteddev/montage-web/issues/757)) ([b703f2e](https://github.com/wanteddev/montage-web/commit/b703f2ea7104e44d63c26ffd5613742db3418ef9))
+
 # [4.5.0-alpha.2](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.1...v4.5.0-alpha.2) (2026-12-08)
 
 **Note:** Version bump only for package @montage-ui/dummy
