@@ -14,7 +14,10 @@ const Providers = ({ children }: PropsWithChildren) => {
   return (
     <RouteContextProvider>
       <AppRouterCacheProvider>
-        <ThemeProvider enableDarkMode>
+        <ThemeProvider
+          enableDarkMode
+          cookie={{ key: 'montage-docs-theme', domain: 'none' }}
+        >
           <QueryClientProvider client={queryClient}>
             <LnbProvider>
               {children}
