@@ -1327,7 +1327,17 @@ Button(action: {}) {
 </details>
 <details>
 
+<summary>``case navigationCareerFill``</summary>
+
+</details>
+<details>
+
 <summary>``case navigationMenu``</summary>
+
+</details>
+<details>
+
+<summary>``case navigationMenuFill``</summary>
 
 </details>
 <details>
@@ -1337,12 +1347,27 @@ Button(action: {}) {
 </details>
 <details>
 
+<summary>``case navigationMypageFill``</summary>
+
+</details>
+<details>
+
 <summary>``case navigationRecruit``</summary>
 
 </details>
 <details>
 
+<summary>``case navigationRecruitFill``</summary>
+
+</details>
+<details>
+
 <summary>``case navigationSocial``</summary>
+
+</details>
+<details>
+
+<summary>``case navigationSocialFill``</summary>
 
 </details>
 <details>
