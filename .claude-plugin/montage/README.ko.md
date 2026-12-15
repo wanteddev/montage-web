@@ -1,4 +1,4 @@
-# Montage 플러그인
+# Montage 플러그인 (beta)
 
 [English](./README.md) | [한국어](./README.ko.md)
 

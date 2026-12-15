@@ -26,11 +26,18 @@ Visit [https://montage.wanted.co.kr](https://montage.wanted.co.kr) to view the d
 | [`@montage-ui/eslint-plugin`](./packages/eslint-plugin) | ESLint plugin for Montage best practices          |
 | [`@montage-ui/brand`](./packages/brand)                 | Brand asset components                            |
 | [`@montage-ui/dummy`](./packages/dummy)                 | Presentational-only reference scaffold components |
+| [`@montage-ui/cli`](./packages/cli)                     | CLI for looking Montage up from the terminal      |
 | [`@wanteddev/montage-mcp`](./internal/montage-mcp)      | MCP server for AI-assisted development            |
 
 ## Getting Started
 
 Please refer to the [`@montage-ui/core` README](./packages/core/README.md) for installation and usage instructions.
+
+## Coding agents
+
+[`@montage-ui/cli`](./packages/cli/README.md) lets a coding agent look up components, tokens and icons at the version installed in the project. The [`montage` plugin](./.claude-plugin/montage/README.md) (beta) for Claude Code works with it: its skill makes the agent use the CLI whenever it builds UI.
+
+> **Note:** Both are for Wanted Lab employees only. Every lookup requires signing in with a company Google account.
 
 ## Contributing
 

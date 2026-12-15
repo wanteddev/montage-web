@@ -104,6 +104,22 @@ pnpm exec montage init
 - 모노레포에서는 상위 폴더(저장소 루트까지)에 블록이 있으면 `init`이 그 블록을 갱신합니다. 루트에서 한 번 실행하거나, 패키지에서 실행해 그 패키지에 블록을 둡니다.
 - `montage init --check`는 안내가 없거나 오래되었으면 종료 코드 1로 끝납니다. 로그인 없이 실행되므로 CI에서 사용할 수 있습니다.
 
+### Claude Code 플러그인 (beta)
+
+[`montage` 플러그인](../../.claude-plugin/montage/README.ko.md)은 이 CLI와 함께 동작합니다. 플러그인의 스킬은 Claude Code가 UI를 만들거나 수정할 때 CLI로 Montage를 조회하게 합니다.
+
+```bash
+/plugin marketplace add wanteddev/montage-web
+```
+
+```bash
+/plugin install montage@montage-web
+```
+
+- 스킬에는 컴포넌트 문서가 없습니다. `init`이 작성한 블록을 따르고, 답은 모두 CLI에서 나옵니다.
+- 블록이 없는 프로젝트에서는 스킬이 먼저 묻고, CLI를 core와 같은 버전의 devDependency로 추가한 뒤 `init`을 실행합니다.
+- 스킬은 `login`을 실행하지 않습니다. 로그인은 위 방법대로 직접 합니다.
+
 ## 명령
 
 ```sh
