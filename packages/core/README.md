@@ -349,6 +349,25 @@ With `enableDarkMode`:
 - An inline script applies the stored theme before the first paint. Under a Content Security Policy, pass `nonce` so the script is allowed to run.
 - Pass `disableTransitionOnChange` to disable CSS transitions while the theme switches.
 
+The inline script only runs once the browser reaches it, so declare the supported color schemes in `<head>` as well. Without it, users on a dark OS see a white canvas until the script runs:
+
+```html
+<meta name="color-scheme" content="light dark" />
+```
+
+In the Next.js App Router, use the `viewport` export instead of writing the tag yourself:
+
+```tsx
+// app/layout.tsx
+import type { Viewport } from 'next';
+
+export const viewport: Viewport = {
+  colorScheme: 'light dark',
+};
+```
+
+Add this only when `enableDarkMode` is on — an app that always renders the light theme should not declare `dark`.
+
 To read or change the current theme, use the `useThemeControl` hook. On the server the resolved theme is always `'light'`, so rendering `theme` directly causes a hydration mismatch in SSR environments such as Next.js — wrap theme-dependent output in `NoSsr`:
 
 ```tsx
