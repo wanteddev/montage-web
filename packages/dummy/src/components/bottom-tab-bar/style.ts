@@ -26,13 +26,3 @@ export const bottomNavigationStyle = css`
   bottom: calc(env(safe-area-inset-bottom, 0px) + 0px);
   left: 0;
 `;
-
-export const bottomNavigationItemStyle = (theme: Theme) => css`
-  && {
-    color: ${theme.semantic.foreground.inactive.primary};
-
-    &[aria-current='page'] {
-      color: ${theme.semantic.foreground.brand.primary};
-    }
-  }
-`;
