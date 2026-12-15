@@ -1963,6 +1963,10 @@
           {
             "name": "navigationCareer",
             "component": "IconNavigationCareer"
+          },
+          {
+            "name": "navigationCareerFill",
+            "component": "IconNavigationCareerFill"
           }
         ]
       },
@@ -1973,6 +1977,10 @@
           {
             "name": "navigationMenu",
             "component": "IconNavigationMenu"
+          },
+          {
+            "name": "navigationMenuFill",
+            "component": "IconNavigationMenuFill"
           }
         ]
       },
@@ -1983,6 +1991,10 @@
           {
             "name": "navigationMypage",
             "component": "IconNavigationMypage"
+          },
+          {
+            "name": "navigationMypageFill",
+            "component": "IconNavigationMypageFill"
           }
         ]
       },
@@ -1993,6 +2005,10 @@
           {
             "name": "navigationRecruit",
             "component": "IconNavigationRecruit"
+          },
+          {
+            "name": "navigationRecruitFill",
+            "component": "IconNavigationRecruitFill"
           }
         ]
       },
@@ -2003,6 +2019,10 @@
           {
             "name": "navigationSocial",
             "component": "IconNavigationSocial"
+          },
+          {
+            "name": "navigationSocialFill",
+            "component": "IconNavigationSocialFill"
           }
         ]
       },
