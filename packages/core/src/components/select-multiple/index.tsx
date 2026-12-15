@@ -147,6 +147,23 @@ const SelectMultiple = forwardRef<
 
     useResizeObserver(renderWrapperNode, handleResize);
 
+    // Once it overflows, more content scrolls further without resizing it.
+    useEffect(() => {
+      if (!renderWrapperNode || typeof MutationObserver === 'undefined') {
+        return;
+      }
+
+      const observer = new MutationObserver(handleResize);
+
+      observer.observe(renderWrapperNode, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      });
+
+      return () => observer.disconnect();
+    }, [renderWrapperNode, handleResize]);
+
     const shouldShowPlaceholder = useMemo(
       () =>
         Array.isArray(value) || typeof value === 'string'

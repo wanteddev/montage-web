@@ -130,6 +130,19 @@ const SegmentedControl = forwardRef<
 
     useResizeObserver(node, handleResize);
 
+    // Adding or removing an item resizes the others, not the control itself.
+    useEffect(() => {
+      if (!node || typeof MutationObserver === 'undefined') {
+        return;
+      }
+
+      const observer = new MutationObserver(handleResize);
+
+      observer.observe(node, { childList: true, subtree: true });
+
+      return () => observer.disconnect();
+    }, [node, handleResize]);
+
     const initialValueStateRef = useRef(value);
 
     useEffect(() => {
