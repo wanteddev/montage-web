@@ -14,7 +14,7 @@
     {
       "name": "montage",
       "source": "./.claude-plugin/montage",
-      "description": "Looks Montage up through the @montage-ui/cli command, so answers match the version installed in the project"
+      "description": "(beta) Looks Montage up through the @montage-ui/cli command, so answers match the version installed in the project"
     },
     {
       "name": "montage-web-migration",

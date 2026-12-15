@@ -26,11 +26,18 @@ Wanted Lab 웹 디자인 시스템
 | [`@montage-ui/eslint-plugin`](./packages/eslint-plugin) | Montage 모범 사례를 위한 ESLint 플러그인 |
 | [`@montage-ui/brand`](./packages/brand)                 | 브랜드 에셋 컴포넌트                     |
 | [`@montage-ui/dummy`](./packages/dummy)                 | 시각적 참조용 컴포넌트                   |
+| [`@montage-ui/cli`](./packages/cli)                     | 터미널에서 Montage를 조회하는 CLI        |
 | [`@wanteddev/montage-mcp`](./internal/montage-mcp)      | AI 지원 개발을 위한 MCP 서버             |
 
 ## 시작하기
 
 설치 및 사용법은 [`@montage-ui/core` README](./packages/core/README.ko.md)를 참고해주세요.
+
+## 코딩 에이전트
+
+[`@montage-ui/cli`](./packages/cli/README.ko.md)로 코딩 에이전트가 프로젝트에 설치된 버전의 컴포넌트, 토큰, 아이콘을 조회합니다. Claude Code용 [`montage` 플러그인](./.claude-plugin/montage/README.ko.md)(beta)은 이 CLI와 함께 동작합니다. 플러그인의 스킬은 에이전트가 UI를 만들 때 CLI를 쓰게 합니다.
+
+> **Note:** 둘 다 원티드랩 사내 전용입니다. 조회하려면 회사 구글 계정으로 로그인해야 합니다.
 
 ## 기여하기
 

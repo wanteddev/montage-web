@@ -1,7 +1,7 @@
 {
   "name": "montage",
   "version": "1.2.0",
-  "description": "Tells coding agents to look Montage (Wanted Design System for Web) up through the @montage-ui/cli command, so answers match the version installed in the project",
+  "description": "(beta) Tells coding agents to look Montage (Wanted Design System for Web) up through the @montage-ui/cli command, so answers match the version installed in the project",
   "author": {
     "name": "Sh031224"
   },

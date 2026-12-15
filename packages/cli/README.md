@@ -104,6 +104,22 @@ pnpm exec montage init
 - In a monorepo, a block in a folder above (up to the repository root) is the one `init` refreshes. Run it at the root once, or in a package to give that package its own block.
 - `montage init --check` exits with code 1 when the guide is missing or outdated. It needs no login, so it runs in CI.
 
+### Claude Code plugin (beta)
+
+The [`montage` plugin](../../.claude-plugin/montage/README.md) works with this CLI. Its skill makes Claude Code look Montage up through the CLI whenever it builds or changes UI.
+
+```bash
+/plugin marketplace add wanteddev/montage-web
+```
+
+```bash
+/plugin install montage@montage-web
+```
+
+- The skill holds no component docs. It follows the block `init` wrote, and every answer comes from the CLI.
+- In a project without the block, the skill asks first, then adds the CLI as a dev dependency at core's version and runs `init`.
+- The skill does not run `login`. Sign in yourself as above.
+
 ## Commands
 
 ```sh
