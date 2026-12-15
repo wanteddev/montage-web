@@ -9,8 +9,8 @@ keywords: 규칙, 체크리스트, 주의사항, checklist, 링크, link, router
 - Look up the parent component (`Modal`, `Card`, `Tab`). Its answer lists the sub-components it is composed from.
 - `montage search` matches words, not sentences. Search with one or two words, in Korean or English, and when it finds nothing try the English name of the pattern (dropdown, dialog, tooltip) or `montage component --list`.
 - Props first (`size`, `color`, `variant`), `sx` only when no prop covers it.
-- A component that navigates is a link: pass the link to `as` (`<Button as={Link} href="/jobs">`, or `as="a"`), and its props go on the component. Do not wrap a component in `<a>`, or navigate from an `onClick`. A component that takes `as` lists it in `montage component <Name>`.
-- In a Next.js App Router project, start a file with `'use client'` when it passes a function to a prop (`sx={(theme) => …}`, `onClick`) or calls a hook. A file that renders components with plain props needs none.
+- A component that navigates is a link: pass the link to `as` (`<Button as={Link} href="/jobs">`, or `as="a"`), and its props go on the component. Do not wrap a component in `<a>`, or call the router from `onClick` only to open a page. Navigating after work is done (a save, then `router.push`) stays in the handler. A component that takes `as` lists it in `montage component <Name>`.
+- In a Next.js App Router project, start a file with `'use client'` when it passes an event handler or an `sx` callback (`onClick`, `sx={(theme) => …}`) or calls a hook. A file that renders components with plain props, or passes a Server Action to `action`, needs none.
 - Put form inputs (`Checkbox`, `RadioGroup`, `TextField`, `Select`, `Switch`) in a `FormControl` for the label, the error message and the control state. Read `montage component FormControl` first.
 - Colors are semantic tokens: `theme.semantic.*` inside an `sx` callback, or the CSS variable where there is no theme object. No raw hex values. `montage token` lists the roles.
 - Spacing is written in px.
