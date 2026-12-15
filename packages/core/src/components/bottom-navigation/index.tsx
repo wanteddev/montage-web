@@ -1,3 +1,4 @@
+import { Box } from '@montage-ui/engine';
 import { composeEventHandlers } from '@radix-ui/primitive';
 import { useControllableState } from '@radix-ui/react-use-controllable-state';
 import {
@@ -63,15 +64,17 @@ const BottomNavigation = forwardRef(
 
     const [container, setContainer] = useState<HTMLElement | null>(null);
 
+    // A ref holds its element only after mount and can get another one later,
+    // so it is resolved after every render. The same element sets no new state.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => {
-      // A ref holds its element only after mount, so it is resolved here.
       // oxlint-disable-next-line react-hooks/set-state-in-effect
       setContainer(
         scrollBehaviorContainer && 'current' in scrollBehaviorContainer
           ? scrollBehaviorContainer.current
           : (scrollBehaviorContainer ?? null),
       );
-    }, [scrollBehaviorContainer]);
+    });
 
     const handleScroll = useCallback(() => {
       const scrollY = container ? container.scrollTop : window.scrollY;
@@ -152,15 +155,15 @@ const BottomNavigation = forwardRef(
     );
 
     // Switching tabs starts from the visible state.
-    const handleValueChange = (nextValue: string) => {
+    useEffect(() => {
       scrollRef.current.direction = 0;
       scrollRef.current.distance = 0;
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       setHidden(false);
-      setValue(nextValue);
-    };
+    }, [value]);
 
     return (
-      <BottomNavigationProvider value={value} onValueChange={handleValueChange}>
+      <BottomNavigationProvider value={value} onValueChange={setValue}>
         <FlexBox
           ref={ref}
           alignItems="center"
@@ -220,7 +223,9 @@ const BottomNavigationItem = forwardRef<any, BottomNavigationItemProps>(
         })}
       >
         {Boolean(currentIcon) && (
-          <span data-role="bottom-navigation-item-icon">{currentIcon}</span>
+          <Box as="span" data-role="bottom-navigation-item-icon">
+            {currentIcon}
+          </Box>
         )}
         {Boolean(label) && (
           <Typography variant="caption2" weight="medium" id={id}>

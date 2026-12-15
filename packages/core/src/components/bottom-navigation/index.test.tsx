@@ -202,6 +202,35 @@ describe('when given bottom navigation with scrollBehavior', () => {
     expect(isHidden()).toBe(false);
   });
 
+  it('should show when the controlled value changes', () => {
+    const { rerender } = render(
+      <BottomNavigation
+        value="1"
+        scrollBehavior="hide"
+        data-testid="navigation"
+      >
+        <BottomNavigationItem value="1" label="One" />
+        <BottomNavigationItem value="2" label="Two" />
+      </BottomNavigation>,
+    );
+
+    scrollTo(1000);
+    expect(isHidden()).toBe(true);
+
+    rerender(
+      <BottomNavigation
+        value="2"
+        scrollBehavior="hide"
+        data-testid="navigation"
+      >
+        <BottomNavigationItem value="1" label="One" />
+        <BottomNavigationItem value="2" label="Two" />
+      </BottomNavigation>,
+    );
+
+    expect(isHidden()).toBe(false);
+  });
+
   it('should show when the value changes', () => {
     renderNavigation();
 
@@ -268,5 +297,44 @@ describe('when given bottom navigation with scrollBehaviorContainer', () => {
     scrollContainerTo(2000);
     expect(navigation).toHaveAttribute('data-hidden', 'false');
     expect(navigation).toHaveAttribute('data-scroll-end', 'true');
+  });
+
+  it('should follow a container that the ref gets later', () => {
+    const Late = () => {
+      const ref = useRef<HTMLDivElement>(null);
+      const [mounted, setMounted] = useState(false);
+
+      return (
+        <>
+          <button data-testid="mount" onClick={() => setMounted(true)} />
+          {mounted && <div data-testid="container" ref={ref} />}
+          <BottomNavigation
+            defaultValue="1"
+            scrollBehavior="hide"
+            scrollBehaviorContainer={ref}
+            data-testid="navigation"
+          >
+            <BottomNavigationItem value="1" label="One" />
+          </BottomNavigation>
+        </>
+      );
+    };
+
+    render(<Late />);
+
+    fireEvent.click(screen.getByTestId('mount'));
+
+    const container = screen.getByTestId('container');
+
+    Object.defineProperty(container, 'scrollHeight', { value: 2500 });
+    Object.defineProperty(container, 'clientHeight', { value: 500 });
+
+    container.scrollTop = 1000;
+    fireEvent.scroll(container);
+
+    expect(screen.getByTestId('navigation')).toHaveAttribute(
+      'data-hidden',
+      'true',
+    );
   });
 });
