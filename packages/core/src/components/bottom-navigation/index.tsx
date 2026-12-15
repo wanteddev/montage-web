@@ -1,15 +1,24 @@
 import { composeEventHandlers } from '@radix-ui/primitive';
 import { useControllableState } from '@radix-ui/react-use-controllable-state';
-import { forwardRef, useEffect, useId, useState } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 
+import useResizeObserver from '../../hooks/internal/use-resize-observer';
 import { hapticFeedback } from '../../utils/internal/haptic';
 import { FlexBox } from '../flex-box';
 import { Typography } from '../typography';
-import { WithInteraction } from '../with-interaction';
 
 import {
+  BOTTOM_NAVIGATION_HIDE_DISTANCE,
   BOTTOM_NAVIGATION_ITEM_NAME,
   BOTTOM_NAVIGATION_NAME,
+  BOTTOM_NAVIGATION_SHOW_DISTANCE,
 } from './constants';
 import {
   BottomNavigationProvider,
@@ -31,6 +40,8 @@ const BottomNavigation = forwardRef(
       defaultValue,
       value: valueProp,
       onValueChange,
+      scrollBehavior = 'background',
+      scrollBehaviorContainer,
       children,
       ...props
     }: DefaultComponentPropsInternal<BottomNavigationProps, 'div'>,
@@ -42,35 +53,121 @@ const BottomNavigation = forwardRef(
       onChange: onValueChange,
     });
 
+    const backgroundOnScroll =
+      scrollBehavior === 'background' || scrollBehavior === 'all';
+    const hideOnScroll = scrollBehavior === 'hide' || scrollBehavior === 'all';
+
     const [scrollEnd, setScrollEnd] = useState(false);
+    const [hidden, setHidden] = useState(false);
+    const scrollRef = useRef({ y: 0, direction: 0, distance: 0 });
+
+    const [container, setContainer] = useState<HTMLElement | null>(null);
 
     useEffect(() => {
-      const handleScroll = () => {
-        setScrollEnd(
-          document.body.clientHeight - window.innerHeight <= window.scrollY,
-        );
-      };
+      // A ref holds its element only after mount, so it is resolved here.
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
+      setContainer(
+        scrollBehaviorContainer && 'current' in scrollBehaviorContainer
+          ? scrollBehaviorContainer.current
+          : (scrollBehaviorContainer ?? null),
+      );
+    }, [scrollBehaviorContainer]);
 
+    const handleScroll = useCallback(() => {
+      const scrollY = container ? container.scrollTop : window.scrollY;
+      const maxScrollY = container
+        ? container.scrollHeight - container.clientHeight
+        : document.body.clientHeight - window.innerHeight;
+
+      setScrollEnd(maxScrollY <= scrollY);
+
+      if (!hideOnScroll) return;
+
+      const scroll = scrollRef.current;
+
+      // Top, bottom and the overscroll (bounce) range always show the bar.
+      if (scrollY <= 0 || scrollY >= maxScrollY) {
+        scroll.y = Math.max(0, Math.min(scrollY, maxScrollY));
+        scroll.direction = 0;
+        scroll.distance = 0;
+        setHidden(false);
+        return;
+      }
+
+      const delta = scrollY - scroll.y;
+      scroll.y = scrollY;
+
+      if (delta === 0) return;
+
+      const direction = delta > 0 ? 1 : -1;
+
+      if (direction !== scroll.direction) {
+        scroll.direction = direction;
+        scroll.distance = 0;
+      }
+
+      scroll.distance += Math.abs(delta);
+
+      if (direction > 0 && scroll.distance >= BOTTOM_NAVIGATION_HIDE_DISTANCE) {
+        setHidden(true);
+      } else if (
+        direction < 0 &&
+        scroll.distance >= BOTTOM_NAVIGATION_SHOW_DISTANCE
+      ) {
+        setHidden(false);
+      }
+    }, [container, hideOnScroll]);
+
+    const scrollBehaviorEnabled = scrollBehavior !== 'none';
+
+    useEffect(() => {
+      if (!scrollBehaviorEnabled) return;
+
+      const target = container ?? window;
+
+      scrollRef.current = {
+        y: container ? container.scrollTop : window.scrollY,
+        direction: 0,
+        distance: 0,
+      };
+      // Syncs with the scroll position the container already has.
+      // oxlint-disable-next-line react-hooks/set-state-in-effect
       handleScroll();
-      window.addEventListener('resize', handleScroll);
-      window.addEventListener('scroll', handleScroll);
+      target.addEventListener('scroll', handleScroll);
       window.addEventListener('gesturechange', handleScroll);
 
       return () => {
-        window.removeEventListener('resize', handleScroll);
-        window.removeEventListener('scroll', handleScroll);
+        target.removeEventListener('scroll', handleScroll);
         window.removeEventListener('gesturechange', handleScroll);
       };
-    }, []);
+    }, [scrollBehaviorEnabled, container, handleScroll]);
+
+    // Without a container the page scrolls, so the body is the one to watch.
+    const resizeTarget =
+      container ?? (typeof document === 'undefined' ? null : document.body);
+
+    useResizeObserver(
+      scrollBehaviorEnabled ? resizeTarget : null,
+      handleScroll,
+    );
+
+    // Switching tabs starts from the visible state.
+    const handleValueChange = (nextValue: string) => {
+      scrollRef.current.direction = 0;
+      scrollRef.current.distance = 0;
+      setHidden(false);
+      setValue(nextValue);
+    };
 
     return (
-      <BottomNavigationProvider value={value} onValueChange={setValue}>
+      <BottomNavigationProvider value={value} onValueChange={handleValueChange}>
         <FlexBox
           ref={ref}
           alignItems="center"
           {...props}
           data-component="bottom-navigation"
-          data-scroll-end={scrollEnd}
+          data-scroll-end={backgroundOnScroll && scrollEnd}
+          data-hidden={hideOnScroll && hidden}
           sx={[bottomNavigationStyle, props.sx]}
         >
           {children}
@@ -88,6 +185,7 @@ const BottomNavigationItem = forwardRef<any, BottomNavigationItemProps>(
       label,
       value,
       icon,
+      activeIcon,
       as,
       ...props
     }: PolymorphicPropsInternal<BottomNavigationItemProps, T>,
@@ -97,38 +195,39 @@ const BottomNavigationItem = forwardRef<any, BottomNavigationItemProps>(
     const context = useBottomNavigationContext(BOTTOM_NAVIGATION_ITEM_NAME);
 
     const isActive = context.value === value;
+    const currentIcon = isActive ? (activeIcon ?? icon) : icon;
 
     return (
-      <WithInteraction variant="light">
-        <FlexBox
-          as={as || 'button'}
-          ref={ref}
-          {...props}
-          flex="1 1 0"
-          gap="2px"
-          alignItems="center"
-          justifyContent="center"
-          flexDirection="column"
-          data-component="bottom-navigation-item"
-          aria-current={isActive ? 'page' : undefined}
-          aria-labelledby={id}
-          sx={[bottomNavigationItemStyle, props.sx]}
-          onClick={composeEventHandlers(props.onClick, () => {
-            context.onValueChange(value);
+      <FlexBox
+        as={as || 'button'}
+        ref={ref}
+        {...props}
+        flex="1 1 0"
+        gap="2px"
+        alignItems="center"
+        justifyContent="center"
+        flexDirection="column"
+        data-component="bottom-navigation-item"
+        aria-current={isActive ? 'page' : undefined}
+        aria-labelledby={id}
+        sx={[bottomNavigationItemStyle, props.sx]}
+        onClick={composeEventHandlers(props.onClick, () => {
+          context.onValueChange(value);
 
-            if (value !== context.value) {
-              hapticFeedback();
-            }
-          })}
-        >
-          {icon}
-          {Boolean(label) && (
-            <Typography variant="caption2" weight="medium" id={id}>
-              {label}
-            </Typography>
-          )}
-        </FlexBox>
-      </WithInteraction>
+          if (value !== context.value) {
+            hapticFeedback();
+          }
+        })}
+      >
+        {Boolean(currentIcon) && (
+          <span data-role="bottom-navigation-item-icon">{currentIcon}</span>
+        )}
+        {Boolean(label) && (
+          <Typography variant="caption2" weight="medium" id={id}>
+            {label}
+          </Typography>
+        )}
+      </FlexBox>
     );
   },
 ) as PolymorphicComponentInternal<BottomNavigationItemProps, 'button'>;

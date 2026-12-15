@@ -7,11 +7,7 @@ import {
 } from '@montage-ui/icon';
 import { forwardRef } from 'react';
 
-import {
-  bottomNavigationItemStyle,
-  bottomNavigationStyle,
-  bottomNavigationWrapperStyle,
-} from './style';
+import { bottomNavigationStyle, bottomNavigationWrapperStyle } from './style';
 
 import type { DefaultComponentProps } from '@montage-ui/engine';
 
@@ -53,25 +49,21 @@ const BottomTabBar = forwardRef<
       >
         <BottomNavigationItem
           value="recruit"
-          sx={bottomNavigationItemStyle}
           icon={<IconNavigationRecruit />}
           label="채용"
         />
         <BottomNavigationItem
           value="event"
-          sx={bottomNavigationItemStyle}
           icon={<IconNavigationCareer />}
           label="교육•이벤트"
         />
         <BottomNavigationItem
           value="social"
-          sx={bottomNavigationItemStyle}
           icon={<IconNavigationSocial />}
           label="소셜"
         />
         <BottomNavigationItem
           value="mywanted"
-          sx={bottomNavigationItemStyle}
           icon={<IconNavigationMypage />}
           label="MY 원티드"
         />
