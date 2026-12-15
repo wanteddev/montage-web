@@ -349,6 +349,25 @@ export default MyApp;
 - 저장된 테마는 인라인 스크립트가 첫 페인트 전에 적용합니다. CSP를 사용한다면 스크립트가 실행되도록 `nonce`를 전달하세요.
 - 테마 전환 시 CSS transition을 끄고 싶다면 `disableTransitionOnChange`를 전달하세요.
 
+인라인 스크립트는 브라우저가 해당 위치까지 파싱해야 실행되므로, 지원하는 color scheme을 `<head>`에도 선언하세요. 선언하지 않으면 OS가 다크인 사용자는 스크립트가 실행되기 전까지 흰 캔버스를 보게 됩니다.
+
+```html
+<meta name="color-scheme" content="light dark" />
+```
+
+Next.js App Router에서는 태그를 직접 작성하는 대신 `viewport` export를 사용합니다.
+
+```tsx
+// app/layout.tsx
+import type { Viewport } from 'next';
+
+export const viewport: Viewport = {
+  colorScheme: 'light dark',
+};
+```
+
+이 선언은 `enableDarkMode`를 켠 경우에만 추가하세요. 항상 라이트 테마로 렌더링하는 앱은 `dark`를 선언하면 안 됩니다.
+
 현재 테마를 읽거나 변경하려면 `useThemeControl` 훅을 사용합니다. 서버에서는 테마가 항상 `'light'`로 결정되기 때문에, Next.js 같은 SSR 환경에서 `theme` 값을 그대로 렌더링하면 hydration mismatch가 발생합니다. 테마에 따라 달라지는 출력은 `NoSsr`로 감싸주세요.
 
 ```tsx
