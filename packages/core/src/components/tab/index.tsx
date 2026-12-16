@@ -213,6 +213,21 @@ const TabList = forwardRef<
 
     useResizeObserver(context.viewportNode, handleResize);
 
+    // Adding or removing an item moves the others without resizing them.
+    useEffect(() => {
+      const node = context.viewportNode;
+
+      if (!node || typeof MutationObserver === 'undefined') {
+        return;
+      }
+
+      const observer = new MutationObserver(handleResize);
+
+      observer.observe(node, { childList: true, subtree: true });
+
+      return () => observer.disconnect();
+    }, [context.viewportNode, handleResize]);
+
     return (
       <RovingFocusGroup.Root asChild orientation="horizontal" loop dir="ltr">
         <FlexBox

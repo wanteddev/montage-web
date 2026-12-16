@@ -29,24 +29,40 @@ export const useToastAnimation = ({
 
   const [height, setHeight] = useState(0);
 
-  const ref = useCallback(
-    (el: HTMLDivElement | null) => {
-      if (el) {
-        const handleUpdate = () => {
-          const clientHeight = el.getBoundingClientRect().height;
-          setHeight(clientHeight);
-        };
+  const observersRef = useRef<Array<{ disconnect: () => void }>>([]);
 
-        handleUpdate();
-        new MutationObserver(handleUpdate).observe(el, {
-          subtree: true,
-          childList: true,
-          characterData: true,
-        });
-      }
-    },
-    [setHeight],
-  );
+  // React 18 ignores a cleanup returned from a ref, so the null call cleans up.
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    observersRef.current.forEach((observer) => observer.disconnect());
+    observersRef.current = [];
+
+    if (!el) {
+      return;
+    }
+
+    const handleUpdate = () => {
+      setHeight(el.getBoundingClientRect().height);
+    };
+
+    handleUpdate();
+
+    const mutationObserver = new MutationObserver(handleUpdate);
+
+    mutationObserver.observe(el, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+    observersRef.current.push(mutationObserver);
+
+    // A width change rewraps the text without touching the content.
+    if (typeof ResizeObserver !== 'undefined') {
+      const resizeObserver = new ResizeObserver(handleUpdate);
+
+      resizeObserver.observe(el);
+      observersRef.current.push(resizeObserver);
+    }
+  }, []);
 
   const startTimer = useCallback(
     (timeMs: number) => {
