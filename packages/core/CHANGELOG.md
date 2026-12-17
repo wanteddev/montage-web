@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [4.5.1](https://github.com/wanteddev/montage-web/compare/v4.5.0...v4.5.1) (2026-12-17)
+
+### Bug Fixes
+
+- **core:** tab, segmented control 등에서 MutationObserver가 적용되고 있지 않음 ([#761](https://github.com/wanteddev/montage-web/issues/761)) ([641e163](https://github.com/wanteddev/montage-web/commit/641e16375c9c7f11c05ba50140708ed33f828f0e))
+
 # [4.5.0](https://github.com/wanteddev/montage-web/compare/v4.5.0-alpha.2...v4.5.0) (2026-12-15)
 
 ### Features
