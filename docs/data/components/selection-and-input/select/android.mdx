@@ -203,14 +203,6 @@ WantedFormControl(label = "기술 스택") {
   | onSelectList | (List<String>) -> Unit | 항목 선택이 반영됐을 때 호출되는 콜백입니다. |
 
 </details>
-<br />
-
-`WantedSelect` 선택 바텀시트 항목의 testTag.
-
-소비자는 E2E(Maestro, `maestro/`)·UiAutomator 다. 항목 셀(`WantedListCell`) 글자는 터치 레이어에 가려
-접근성 트리에 노출되지 않아 텍스트로는 찾을 수 없다(예: 회원가입 국가 시트). 바텀시트 목록이
-`testTagsAsResourceId` 를 켜 두므로 이 값이 그대로 resource-id 가 된다.
-
 
 ## Advanced
 ### WantedSelectData
@@ -245,6 +237,13 @@ val item = WantedSelectData(
 <br />
 ### WantedSelectDefaults
 Select 컴포넌트에서 사용되는 설정 값을 정의하는 객체입니다.
+
+### WantedSelectTestTags
+WantedSelect 선택 바텀시트 항목의 testTag 입니다.
+
+소비자는 E2E(Maestro, `maestro/`)·UiAutomator 다. 항목 셀(`WantedListCell`) 글자는 터치 레이어에 가려
+접근성 트리에 노출되지 않아 텍스트로는 찾을 수 없다(예: 회원가입 국가 시트). 바텀시트 목록이
+`testTagsAsResourceId` 를 켜 두므로 이 값이 그대로 resource-id 가 된다.
 
 ### WantedMultiSelectChipListOverflow
 다중 선택 값을 칩으로 나열하고, 한 줄에 다 들어가지 않으면 다음 줄로 넘겨 모두 표시하는 레이아웃입니다.
