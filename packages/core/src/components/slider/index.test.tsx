@@ -1036,14 +1036,7 @@ describe.skip('when submitting an uncontrolled range slider', () => {
   });
 });
 
-/**
- * `step` is the keyboard travel distance, and whole-number steps work. But
- * `snapToStep` reduces to `Math.round(nextValue)` — the `((next - min) / step) *
- * step` factor cancels itself out — so a fractional step is rounded to the
- * nearest integer: `0.5` travels a whole 1, and `0.1` never moves at all.
- * Enable once the rounding respects `step`.
- */
-describe.skip('when given a slider with a fractional step', () => {
+describe('when given a slider with a fractional step', () => {
   it('should travel by the fractional step', () => {
     const { container } = render(
       <Slider min={0} max={10} step={0.5} defaultValue={[0]} />,
@@ -1062,5 +1055,51 @@ describe.skip('when given a slider with a fractional step', () => {
     fireEvent.keyDown(focusThumb(container, 0), { key: 'ArrowRight' });
 
     expect(getValues(container)).toEqual(['0.1']);
+  });
+
+  it('should not accumulate floating point errors', () => {
+    const { container } = render(
+      <Slider min={0} max={1} step={0.1} defaultValue={[0.2]} />,
+    );
+
+    fireEvent.keyDown(focusThumb(container, 0), { key: 'ArrowRight' });
+
+    expect(getValues(container)).toEqual(['0.3']);
+  });
+
+  it('should keep the fraction of min', () => {
+    const { container } = render(
+      <Slider min={0.5} max={10} defaultValue={[0.5]} />,
+    );
+
+    fireEvent.keyDown(focusThumb(container, 0), { key: 'ArrowRight' });
+
+    expect(getValues(container)).toEqual(['1.5']);
+  });
+
+  it('should allow thumbs exactly minStepBetweenThumbs apart', () => {
+    const { container } = render(
+      <Slider
+        min={0}
+        max={1}
+        step={0.1}
+        minStepBetweenThumbs={0.1}
+        defaultValue={[0.1, 0.3]}
+      />,
+    );
+
+    fireEvent.keyDown(focusThumb(container, 0), { key: 'ArrowRight' });
+
+    expect(getValues(container)).toEqual(['0.2', '0.3']);
+  });
+
+  it('should reach a max that is off the step grid', () => {
+    const { container } = render(
+      <Slider min={0} max={0.94} step={0.1} defaultValue={[0.5]} />,
+    );
+
+    fireEvent.keyDown(focusThumb(container, 0), { key: 'End' });
+
+    expect(getValues(container)).toEqual(['0.94']);
   });
 });
