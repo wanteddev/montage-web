@@ -804,6 +804,24 @@ describe('when a slider lives inside a form', () => {
     expect(inputs.map((input) => input.name)).toEqual(['range[]', 'range[]']);
   });
 
+  it.each([
+    { min: 0, max: 1000, value: 500 },
+    { min: -50, max: 50, value: -20 },
+  ])(
+    'should submit $value between $min and $max as is',
+    ({ min, max, value }) => {
+      const { container } = render(
+        <form>
+          <Slider min={min} max={max} defaultValue={[value]} name="amount" />
+        </form>,
+      );
+
+      const formData = new FormData(container.querySelector('form')!);
+
+      expect(formData.get('amount')).toBe(String(value));
+    },
+  );
+
   it('should restore the initial value when the form resets', () => {
     const { container } = render(
       <form>
@@ -1016,12 +1034,7 @@ describe('when checking slider accessibility', () => {
   });
 });
 
-/**
- * `SliderThumb` receives `length={value?.length ?? 0}`, which only counts the
- * controlled prop — an uncontrolled range reports `0`, so both thumbs submit
- * under the same name. Enable once `length` is derived from `values`.
- */
-describe.skip('when submitting an uncontrolled range slider', () => {
+describe('when submitting an uncontrolled range slider', () => {
   it('should submit every thumb under an array name', () => {
     const { container } = render(
       <form>
@@ -1033,6 +1046,18 @@ describe.skip('when submitting an uncontrolled range slider', () => {
       container.querySelectorAll<HTMLInputElement>('input[type="range"]'),
     );
     expect(inputs.map((input) => input.name)).toEqual(['range[]', 'range[]']);
+  });
+
+  it('should not submit anything without a name', () => {
+    const { container } = render(
+      <form>
+        <Slider min={0} max={100} defaultValue={[20, 60]} />
+      </form>,
+    );
+
+    const formData = new FormData(container.querySelector('form')!);
+
+    expect(Array.from(formData.keys())).toEqual([]);
   });
 });
 

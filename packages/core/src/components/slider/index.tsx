@@ -367,7 +367,7 @@ const Slider = forwardRef<
               disabled={disabled}
               name={name}
               key={index}
-              length={value?.length ?? 0}
+              length={values.length}
               value={v}
               min={min}
               max={max}
@@ -486,8 +486,16 @@ const SliderThumb = ({
 
         {isFormControl && (
           <VirtualValueInput
+            // The browser clamps the native value when the bounds change and does
+            // not restore it, so remount to start again from the thumb's value.
+            key={`${min}:${max}`}
             type="range"
-            name={length > 1 ? `${name}[]` : name}
+            name={name && length > 1 ? `${name}[]` : name}
+            // Without its own bounds the native input falls back to 0-100 in
+            // steps of 1 and submits a different value from the thumb.
+            min={min}
+            max={max}
+            step="any"
             value={value}
             defaultValue={value}
           />
