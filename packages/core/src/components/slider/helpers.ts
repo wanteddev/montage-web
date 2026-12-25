@@ -1,6 +1,24 @@
 export const clamp = (value: number, [min, max]: [number, number]) =>
   Math.min(max, Math.max(min, value));
 
+const getDecimalCount = (value: number) => {
+  const [mantissa = '', exponent = '0'] = value.toString().split('e');
+  const decimalLength = mantissa.split('.')[1]?.length ?? 0;
+
+  return Math.max(0, decimalLength - Number(exponent));
+};
+
+/**
+ * Rounds to as many decimals as the given units carry, so a value moved by a
+ * fractional `step` keeps its fraction without the floating point noise
+ * (`0.1 + 0.2` → `0.3`).
+ */
+export const roundToUnits = (value: number, units: Array<number>) => {
+  const power = Math.pow(10, Math.max(...units.map(getDecimalCount)));
+
+  return Math.round(value * power) / power;
+};
+
 export const convertValueToPercentage = (
   value: number,
   min: number,

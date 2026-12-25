@@ -19,6 +19,7 @@ import {
   convertValueToPercentage,
   getClosestThumbIndex,
   linearScale,
+  roundToUnits,
 } from './helpers';
 import {
   sliderProgressRangeStyle,
@@ -98,14 +99,11 @@ const Slider = forwardRef<
 
     const handleValueChange = useCallback(
       (nextValue: number, index: number, isCompleted = false) => {
-        const decimalCount = nextValue.toString().split('.')[1]?.length ?? 0;
-        const snapToStep =
-          Math.round(
-            Math.round(((nextValue - min) / step) * step + min) *
-              Math.pow(10, decimalCount),
-          ) / Math.pow(10, decimalCount);
-
-        const calculatedNextValue = clamp(snapToStep, [min, max]);
+        // `max` can sit off the step grid, so rounding must not pull it back.
+        const calculatedNextValue =
+          nextValue >= max
+            ? max
+            : clamp(roundToUnits(nextValue, [step, min]), [min, max]);
 
         const prevValues = committedValues.current;
 
@@ -116,7 +114,15 @@ const Slider = forwardRef<
         ];
 
         const stepsBetweenValue = Math.min(
-          ...nextValues.slice(0, -1).map((v, i) => nextValues[i + 1]! - v),
+          ...nextValues
+            .slice(0, -1)
+            .map((v, i) =>
+              roundToUnits(nextValues[i + 1]! - v, [
+                nextValues[i + 1]!,
+                v,
+                minStepBetweenThumbs,
+              ]),
+            ),
         );
 
         if (
