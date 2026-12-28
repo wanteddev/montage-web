@@ -11,7 +11,7 @@ description: 화면 하단에서 위로 올라오는 바텀 시트 모달 컴포
 
 다양한 크기와 동작을 지원하며, 내비게이션 바·액션 영역·핸들을 설정할 수 있습니다.
 
-띄우는 방법은 두 가지입니다. 대개는 `SwiftUI/View/bottomSheet(isPresented:isFullScreenCover:needHandle:resize:contentVerticalPadding:contentHorizontalPadding:navigation:actionArea:onDismiss:_:)` 수정자를 씁니다. 표시 애니메이션과 딤 처리까지 함께 해 줍니다.
+띄우는 방법은 두 가지입니다. 대개는 `SwiftUI/View/bottomSheet(isPresented:isFullScreenCover:needHandle:dismissOnTapOutside:resize:contentVerticalPadding:contentHorizontalPadding:navigation:actionArea:onDismiss:_:)` 수정자를 씁니다. 표시 애니메이션과 딤 처리까지 함께 해 줍니다.
 
 ```swift
 @State private var showBottomSheet = false
@@ -33,14 +33,15 @@ YourView()
     )
 ```
 
-`presentationDetents`·`interactiveDismissDisabled`처럼 SwiftUI 표준 시트 옵션을 함께 얹어야 할 때는 이 타입을 직접 만들어 `.sheet` 안에 넣습니다. 수정자는 표시까지 맡으므로 그 옵션을 끼워 넣을 자리가 없습니다.
+핸들이 없으면 아래로 쓸어내려도 닫히지 않습니다. 핸들이 있으면 쓸어내려 닫을 수 있습니다. 바깥(dim)을 탭하면 핸들과 상관없이 닫힙니다.
+
+`presentationDetents`·`interactiveDismissDisabled`처럼 SwiftUI 표준 시트 옵션을 함께 얹어야 할 때는 이 타입을 직접 만들어 `.sheet` 안에 넣습니다. 수정자는 표시까지 맡으므로 그 옵션을 끼워 넣을 자리가 없습니다. 핸들을 보이면서 닫기를 막으려면 `interactiveDismissDisabled()`를 함께 얹습니다. iOS 시트는 쓸어내리기와 바깥(dim) 탭을 함께 다루므로, 이렇게 하면 쓸어내리기와 바깥 탭 모두로 닫히지 않습니다. 쓸어내리기만 막는 방법은 없습니다.
 
 ```swift
 .sheet(isPresented: $showBottomSheet) {
     BottomSheet {
         Text("바텀 시트 내용")
     }
-    .needHandle(false)
     .presentationDetents([.large])
     .interactiveDismissDisabled()
 }
@@ -97,6 +98,26 @@ YourView()
 - **Discussion**
 
   좌우 28, 상하 24를 각각 켜고 끕니다. 기본값은 좌우만 적용하는 구성입니다.
+</details>
+<details>
+
+<summary>``func dismissOnTapOutside(Bool) -> BottomSheet``</summary>
+
+
+바깥(dim)을 탭했을 때 닫을지 설정합니다.
+
+- **Parameters**
+
+  | Parameter | Description |
+  | --- | --- |
+  | `dismissOnTapOutside` | 바깥 탭으로 닫을지 여부 |
+
+- **Return Value**
+
+  수정된 바텀 시트 뷰
+- **Discussion**
+
+  핸들이 없는 시트에만 적용됩니다. `false`면 바깥을 탭해도 닫히지 않아, 핸들이 없는 시트는 쓸어내리기와 바깥 탭 모두로 닫히지 않습니다. 핸들이 있는 시트는 시스템이 쓸어내리기와 바깥 탭을 함께 다루므로 이 값을 따르지 않습니다. 둘 다 막으려면 `interactiveDismissDisabled()`를 씁니다.
 </details>
 <details>
 
@@ -169,6 +190,9 @@ YourView()
 - **Return Value**
 
   수정된 바텀 시트 뷰
+- **Discussion**
+
+  핸들이 없으면 아래로 쓸어내려 닫을 수 없습니다. 바깥(dim)을 탭하면 닫힙니다.
 </details>
 <details>
 
@@ -258,7 +282,7 @@ YourView()
 
 <details>
 
-<summary>``func bottomSheet<V>(isPresented: Binding<Bool>, isFullScreenCover: Bool, needHandle: Bool, resize: BottomSheet.Resize, contentVerticalPadding: ModalContentPadding.Vertical, contentHorizontalPadding: ModalContentPadding.Horizontal, navigation: (() -> ModalNavigation)?, actionArea: (() -> ActionArea)?, onDismiss: (() -> Void)?, () -> V) -> some View``</summary>
+<summary>``func bottomSheet<V>(isPresented: Binding<Bool>, isFullScreenCover: Bool, needHandle: Bool, dismissOnTapOutside: Bool, resize: BottomSheet.Resize, contentVerticalPadding: ModalContentPadding.Vertical, contentHorizontalPadding: ModalContentPadding.Horizontal, navigation: (() -> ModalNavigation)?, actionArea: (() -> ActionArea)?, onDismiss: (() -> Void)?, () -> V) -> some View``</summary>
 
 
 바텀 시트 모달을 표시합니다.
@@ -269,7 +293,8 @@ YourView()
   | --- | --- |
   | `isPresented` | 모달 표시 여부를 제어하는 바인딩 |
   | `isFullScreenCover` | 전체 화면 모달로 표시할지 여부, 생략하면 기본값으로 `false` 적용 |
-  | `needHandle` | 상단 핸들 표시 여부, 생략하면 기본값으로 `true` 적용 |
+  | `needHandle` | 상단 핸들 표시 여부, 생략하면 기본값으로 `true` 적용. 핸들이 없으면 쓸어내려 닫을 수 없습니다 |
+  | `dismissOnTapOutside` | 핸들이 없을 때 바깥(dim) 탭으로 닫을지 여부, 생략하면 기본값으로 `true` 적용. 핸들이 있으면 따르지 않습니다 |
   | `resize` | 모달 크기 조절 방식, 생략하면 기본값으로 `.hug` 적용 |
   | `contentVerticalPadding` | 콘텐츠 상하 여백의 적용 범위, 생략하면 기본값으로 `.none` 적용 |
   | `contentHorizontalPadding` | 콘텐츠 좌우 여백의 적용 여부, 생략하면 기본값으로 `.default` 적용 |
