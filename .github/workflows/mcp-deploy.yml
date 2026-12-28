@@ -79,14 +79,14 @@ jobs:
 
       - name: Configure AWS credentials DEV
         if: ${{ startsWith(needs.set-env.outputs.server_type, 'dev') }}
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_DEV }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Configure AWS credentials
         if: ${{ !startsWith(needs.set-env.outputs.server_type, 'dev') }}
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
@@ -122,14 +122,14 @@ jobs:
     steps:
       - name: Configure AWS credentials DEV
         if: ${{ startsWith(needs.set-env.outputs.server_type, 'dev') }}
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_DEV }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Configure AWS credentials
         if: ${{ !startsWith(needs.set-env.outputs.server_type, 'dev') }}
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}
           aws-region: ${{ env.AWS_REGION }}
@@ -142,7 +142,7 @@ jobs:
 
       - name: Deploy Amazon ECS task definition
         id: ecs-deploy
-        uses: aws-actions/amazon-ecs-deploy-task-definition@a00d4d57ac0de1a99b39fe469f3d898d38717c2b # v2.6.4
+        uses: aws-actions/amazon-ecs-deploy-task-definition@9063232df05ea8445e5f7a43715a5e9b8a5cfa9f # v2.6.5
         timeout-minutes: 10
         with:
           task-definition: task-definition.json
