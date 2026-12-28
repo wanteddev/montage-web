@@ -112,7 +112,7 @@ View를 UIImage로 변환합니다.
 </details>
 <details>
 
-<summary>``func bottomSheet<V>(isPresented: Binding<Bool>, isFullScreenCover: Bool, needHandle: Bool, resize: BottomSheet.Resize, contentVerticalPadding: ModalContentPadding.Vertical, contentHorizontalPadding: ModalContentPadding.Horizontal, navigation: (() -> ModalNavigation)?, actionArea: (() -> ActionArea)?, onDismiss: (() -> Void)?, () -> V) -> some View``</summary>
+<summary>``func bottomSheet<V>(isPresented: Binding<Bool>, isFullScreenCover: Bool, needHandle: Bool, dismissOnTapOutside: Bool, resize: BottomSheet.Resize, contentVerticalPadding: ModalContentPadding.Vertical, contentHorizontalPadding: ModalContentPadding.Horizontal, navigation: (() -> ModalNavigation)?, actionArea: (() -> ActionArea)?, onDismiss: (() -> Void)?, () -> V) -> some View``</summary>
 
 
 바텀 시트 모달을 표시합니다.
@@ -123,7 +123,8 @@ View를 UIImage로 변환합니다.
   | --- | --- |
   | `isPresented` | 모달 표시 여부를 제어하는 바인딩 |
   | `isFullScreenCover` | 전체 화면 모달로 표시할지 여부, 생략하면 기본값으로 `false` 적용 |
-  | `needHandle` | 상단 핸들 표시 여부, 생략하면 기본값으로 `true` 적용 |
+  | `needHandle` | 상단 핸들 표시 여부, 생략하면 기본값으로 `true` 적용. 핸들이 없으면 쓸어내려 닫을 수 없습니다 |
+  | `dismissOnTapOutside` | 핸들이 없을 때 바깥(dim) 탭으로 닫을지 여부, 생략하면 기본값으로 `true` 적용. 핸들이 있으면 따르지 않습니다 |
   | `resize` | 모달 크기 조절 방식, 생략하면 기본값으로 `.hug` 적용 |
   | `contentVerticalPadding` | 콘텐츠 상하 여백의 적용 범위, 생략하면 기본값으로 `.none` 적용 |
   | `contentHorizontalPadding` | 콘텐츠 좌우 여백의 적용 여부, 생략하면 기본값으로 `.default` 적용 |
